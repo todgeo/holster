@@ -12,6 +12,8 @@
   with its switch.
 - While the popup is open, it reads storage once and updates the "on" dots from each change, instead
   of re-reading everything whenever Time & Focus saves.
+- Public Safari builds use the bundle identifier `io.github.todgeo.holster`, based on the project's
+  GitHub account, instead of `org.holsterbrowser.holster`.
 
 ## 2.3.1 (2026-12-21)
 

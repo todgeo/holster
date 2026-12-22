@@ -56,7 +56,9 @@ npm run package:safari-app
 
 This builds `dist/safari-extension` and runs Apple's `safari-web-extension-packager`
 (`--macos-only`) into `dist/safari-app`, with the app and extension bundle identifiers
-`org.holsterbrowser.holster` and `org.holsterbrowser.holster.Extension`.
+`io.github.todgeo.holster` and `io.github.todgeo.holster.Extension`. The prefix is the
+project's GitHub account (`todgeo.github.io`). Keep it stable: a different bundle identifier is a
+separate installation in Safari.
 
 For a previous installation, use the [local ID override](../README.md#local-installation-ids)
 before packaging. Distribute only an archived Release export with stripped binaries.

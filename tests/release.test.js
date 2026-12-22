@@ -66,7 +66,7 @@ test("Chrome carries X Dim attribution and the MIT permission notice", () => {
 
 test("local build identities are optional and validated", async () => {
   const { buildIdentity } = await import("../scripts/lib/build-identity.mjs");
-  assert.deepEqual(buildIdentity({}), { zenId: undefined, safariId: "org.holsterbrowser.holster" });
+  assert.deepEqual(buildIdentity({}), { zenId: undefined, safariId: "io.github.todgeo.holster" });
   const ids = { zenId: "existing@example.invalid", safariId: "org.example.private" };
   assert.deepEqual(buildIdentity(ids), ids);
   assert.throws(() => buildIdentity({ zenId: "" }), /zenId/);

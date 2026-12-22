@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 
 export function buildIdentity(config) {
-  const { zenId, safariId = "org.holsterbrowser.holster" } = config;
+  const { zenId, safariId = "io.github.todgeo.holster" } = config;
   if (zenId !== undefined && (typeof zenId !== "string" ||
       !/^(?:[\w.+-]+@[\w.-]+|\{[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\})$/i.test(zenId))) {
     throw new Error("Invalid local zenId");
