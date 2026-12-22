@@ -14,6 +14,8 @@
   of re-reading everything whenever Time & Focus saves.
 - Public Safari builds use the bundle identifier `io.github.todgeo.holster`, based on the project's
   GitHub account, instead of `org.holsterbrowser.holster`.
+- The generated Safari Xcode project no longer carries the build machine owner's name, and
+  `docs/safari.md` shows a stripped command-line build without local paths.
 
 ## 2.3.1 (2026-12-21)
 

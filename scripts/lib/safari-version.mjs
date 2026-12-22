@@ -18,3 +18,10 @@ export function versionSafariProject(source, version, format) {
   if (!deployment.test(source)) throw new Error("Missing macOS deployment target");
   return source.replace(deployment, (_, prefix, suffix) => prefix + "26.0" + suffix);
 }
+
+// Xcode's templates sign each source file with the Mac account's full name
+// ("//  Created by <name> on <date>."). Drop that line so the generated
+// project carries no personal name or build date.
+export function stripAuthorHeader(source) {
+  return source.replace(/^\/\/[ \t]*Created by .*\r?\n/gm, "");
+}

@@ -64,6 +64,14 @@ test("Chrome carries X Dim attribution and the MIT permission notice", () => {
   assert.match(notices, /Copyright \(c\) 2026 Juan Buis[\s\S]*The above copyright notice and this permission notice/);
 });
 
+test("generated Safari sources lose Xcode's author line", async () => {
+  const { stripAuthorHeader } = await import("../scripts/lib/safari-version.mjs");
+  const header = "//\n//  AppDelegate.swift\n//  Holster for Safari\n//\n";
+  const source = header + "//  Created by Jane Example on 22.12.26.\n//\n\nimport Cocoa\n";
+  assert.equal(stripAuthorHeader(source), header + "//\n\nimport Cocoa\n");
+  assert.equal(stripAuthorHeader("let note = \"Created by\"\n"), "let note = \"Created by\"\n");
+});
+
 test("local build identities are optional and validated", async () => {
   const { buildIdentity } = await import("../scripts/lib/build-identity.mjs");
   assert.deepEqual(buildIdentity({}), { zenId: undefined, safariId: "io.github.todgeo.holster" });

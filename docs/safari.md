@@ -69,6 +69,20 @@ In Xcode, choose a signing team (or **Sign to Run Locally**), build the macOS ta
 `Holster for Safari.app` into `~/Applications`, and run that installed copy once. Then
 enable the extension in Safari › Settings › Extensions.
 
+The same ad-hoc build from Terminal, with stripped binaries (otherwise the executables keep
+absolute build paths, which include your macOS account name):
+
+```sh
+cd "dist/safari-app/Holster for Safari"
+xcodebuild -scheme "Holster for Safari" -configuration Release -destination "platform=macOS" \
+  -derivedDataPath ../../safari-build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+  DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES STRIP_STYLE=all DEBUG_INFORMATION_FORMAT=dwarf build
+```
+
+The app is in `dist/safari-build/Build/Products/Release`. Move it (do not copy it) into
+`~/Applications`; see the note on second copies below. `package:safari-app` also removes
+Xcode's "Created by <name>" line from the generated sources.
+
 Signing realities:
 
 - **Sign to Run Locally** is an ad-hoc signature. Safari only lists ad-hoc-signed extensions

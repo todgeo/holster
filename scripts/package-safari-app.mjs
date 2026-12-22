@@ -5,9 +5,9 @@
 // Xcode; signing, building and installing the app happen in Xcode afterwards
 // (see docs/safari.md). It never launches Safari or changes its settings.
 import { safariId } from "./lib/build-identity.mjs";
-import { versionSafariProject } from "./lib/safari-version.mjs";
-import { access, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { stripAuthorHeader, versionSafariProject } from "./lib/safari-version.mjs";
+import { access, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
@@ -92,5 +92,15 @@ if (occurrences !== format.expected) {
 const { version } = JSON.parse(await readFile(resolve(extensionPath, "manifest.json"), "utf8"));
 const stable = projectSource.replaceAll(generatedAppIdentifier, stableAppIdentifier);
 await writeFile(projectFile, versionSafariProject(stable, version, format.file));
+
+// The generated sources carry the Mac account's full name in their headers.
+const SOURCE_TYPES = new Set([".swift", ".h", ".m"]);
+for (const entry of await readdir(projectPath, { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile() || !SOURCE_TYPES.has(extname(entry.name))) continue;
+  const file = resolve(entry.parentPath, entry.name);
+  const source = await readFile(file, "utf8");
+  const stripped = stripAuthorHeader(source);
+  if (stripped !== source) await writeFile(file, stripped);
+}
 
 console.log(`Generated the local Safari app project in ${projectPath}`);
