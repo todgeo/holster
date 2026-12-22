@@ -258,3 +258,27 @@ test("a dragged badge follows a layout shift and stays within a smaller player",
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal(badge.style.left, "160px");
 });
+
+test("no edition takes keys typed into a field, also inside web components and with exclusive shortcuts", async (t) => {
+  for (const target of ["chrome", "safari", "zen"]) {
+    const loaded = await loadContent(target, "content/vsc.js", "https://example.com/", {
+      html: "<!doctype html><body><video id=v></video><textarea></textarea><x-field></x-field></body>",
+      data: { vsc_preferences: { exclusiveKeys: true } },
+      setup: (window) => playableVideos(window),
+    });
+    t.after(() => loaded.window.close());
+    await settle();
+    const { window, document } = loaded;
+    const video = document.getElementById("v");
+    const root = document.querySelector("x-field").attachShadow({ mode: "open" });
+    root.innerHTML = "<input>";
+    for (const field of [root.querySelector("input"), document.querySelector("textarea")]) {
+      const event = new window.KeyboardEvent("keydown", { key: ".", bubbles: true, cancelable: true, composed: true });
+      field.dispatchEvent(event);
+      assert.equal(event.defaultPrevented, false, `${target}: the character is typed`);
+      assert.equal(video.playbackRate, 1, target);
+    }
+    press(window, video);
+    assert.equal(video.playbackRate, 1.25, `${target}: shortcuts still work elsewhere`);
+  }
+});

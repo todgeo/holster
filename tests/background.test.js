@@ -78,7 +78,7 @@ test("Safari background does not touch APIs of features it does not include", ()
   assert.equal(chrome.runtime.onInstalled.listeners.length, 2, "purge and first run");
 });
 
-test("the message router only answers Holster' own pages", async () => {
+test("the message router only answers Holster's own pages", async () => {
   const chrome = { runtime: runtime(), ...baseApis(), tabs: { query: async () => [] } };
   const context = loadBackground("safari", chrome);
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -146,7 +146,7 @@ test("install/update purges every deleted-feature key, writes no defaults and ma
       webRequest: { onBeforeRedirect: event(), onCompleted: event() },
     };
     loadBackground(target, chrome);
-    chrome.runtime.onInstalled.fire({ reason: "update" });
+    chrome.runtime.onInstalled.fire({ reason: "update", previousVersion: "2.5.0" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     for (const area of ["local", "session"]) {
       assert.deepEqual([...removed[area]].sort(), [...PURGED].sort(), `${target} ${area}`);

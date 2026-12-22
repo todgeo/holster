@@ -2,12 +2,11 @@
 
 Keep Chrome, Safari for Mac and Firefox (including Zen) on the same numeric version. The local process creates unsigned candidates. No build script or workflow publishes a release or contacts a signing service.
 
-## Before the first public repository
+## Before each release
 
-- Confirm the public owner and repository name. Review the intended commit range for private author addresses, old assets and secrets. For a history-free start, import a reviewed snapshot into a new repository and keep the original repository private. Preserve attribution and license files either way.
-- Review the [tracker licensing evidence and clarification draft](TRACKER-LICENSE.md). The recommendation is to use the MIT grant for 4.6.1 and retain both notices. Record any upstream clarification and reassess when updating the pin. Keep dependency notices current.
-- Enable GitHub private vulnerability reporting, secret scanning and branch protection. Require the verify job on the default branch. Keep signing keys outside Git and CI artifacts.
-- Review [the privacy policy](../PRIVACY.md), [store copy](LAUNCH.md), screenshots and [manual validation](VALIDATION.md). Check each supported stable browser before claiming availability.
+- Reassess the [tracker licensing evidence](TRACKER-LICENSE.md) when the pinned tracker changes, and record any upstream clarification.
+- Review [the privacy policy](../PRIVACY.md), the README screenshots and [manual validation](VALIDATION.md). Check each supported stable browser before claiming availability.
+- `main` requires the `verify` check, so release from a pull request. Keep signing keys outside Git and CI artifacts.
 
 ## Build a candidate
 

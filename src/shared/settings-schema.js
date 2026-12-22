@@ -136,6 +136,10 @@
     nocookie_enabled: booleanRule("nocookie"),
     nocookie_reject_only: booleanRule("nocookie"),
     unhook_enabled: booleanRule("unhook"),
+    unhook_home: booleanRule("unhook"),
+    unhook_sidebar: booleanRule("unhook"),
+    unhook_endscreen: booleanRule("unhook"),
+    unhook_shorts: booleanRule("unhook"),
     jsonformat_enabled: booleanRule("jsonformat"),
     gmaps_enabled: booleanRule("gmaps"),
     viewimage_enabled: booleanRule("viewimage"),
@@ -166,7 +170,7 @@
       sanitize: (value, key) => fields(value, key, {
         opacity: (v) => isNumber(v, 0, 1),
         buttonSize: (v) => isNumber(v, 10, 32),
-        logLevel: (v) => LOG_LEVELS.has(v),
+        logLevel: (v) => LOG_LEVELS.has(v), // unused since 2.5.0; still in older backups
       }),
     },
     vsc_shortcuts: {

@@ -136,7 +136,7 @@ test("the rail groups pages by the feature table and marks tools that are on", a
   const popup = await open(t, "chrome", { xdim_enabled: true }, { tabs: [{ id: 7, url: "https://x.com/home" }] });
   await settle(); await settle();
   const headings = [...popup.document.querySelectorAll("#nav .nav-group")].map((node) => node.textContent);
-  assert.deepEqual(headings, ["This page", ...Object.values(POPUP_GROUPS)], "x.com puts its tools under This page");
+  assert.deepEqual(headings, ["This page", ...Object.values(POPUP_GROUPS).filter(Boolean)], "x.com puts its tools under This page");
   const dotted = [...popup.document.querySelectorAll("#nav button")]
     .filter((button) => button.querySelector(".nav-dot")).map((button) => button.dataset.page);
   // Site tools only show on their site; the YouTube one does not show on x.com.
@@ -215,7 +215,7 @@ test("constrained popups keep labelled navigation and fit the browser viewport",
   }
 });
 
-test("Fit keeps the current panel and persists until Full restores the layout", async (t) => {
+test("Shrink keeps the current panel and persists until Full restores the layout", async (t) => {
   const popup = await open(t, "chrome", { last_tab: "unhook" });
   await click(popup, "#fitPopup");
   assert.equal(popup.data.popup_fit, true);
@@ -226,10 +226,45 @@ test("Fit keeps the current panel and persists until Full restores the layout", 
   await click(restored, "#fitPopup");
   assert.equal(restored.data.popup_fit, false);
   assert.ok(!restored.document.body.classList.contains("fit-popup"));
+  assert.equal(restored.document.querySelector("#fitPopup").textContent, "Shrink");
+});
+
+test("Tools sits below the scrolling list in every edition", async (t) => {
+  for (const target of TARGETS) {
+    const { document } = await open(t, target);
+    assert.deepEqual([...document.querySelectorAll("#navFoot button")].map((button) => button.dataset.page), ["tools"], target);
+    assert.equal(document.querySelector('#navList button[data-page="tools"]'), null, target);
+  }
+});
+
+test("each part of YouTube Unhook has its own switch, inactive while the tool is off", async (t) => {
+  const popup = await open(t, "chrome", { last_tab: "unhook", unhook_shorts: false });
+  await settle();
+  const { document } = popup;
+  const parts = [...document.querySelectorAll("#unhookParts input")];
+  assert.deepEqual(parts.map((input) => [input.dataset.key, input.checked]),
+    [["unhook_home", true], ["unhook_sidebar", true], ["unhook_endscreen", true], ["unhook_shorts", false]]);
+  document.getElementById("unhookSidebar").click();
+  await settle();
+  assert.equal(popup.data.unhook_sidebar, false);
+  document.getElementById("unhookToggle").click();
+  await settle();
+  assert.equal(popup.data.unhook_enabled, false);
+  assert.ok(parts.every((input) => input.disabled));
+});
+
+test("a fully transparent speed controller can be saved", async (t) => {
+  const popup = await open(t, "chrome", { last_tab: "speed" });
+  await settle();
+  const opacity = popup.document.getElementById("vscOpacity");
+  opacity.value = "0";
+  opacity.dispatchEvent(new popup.window.Event("change"));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.deepEqual({ ...popup.data.vsc_advanced }, { opacity: 0, buttonSize: 14 });
 });
 
 // The rail as a list: "#Heading" for a group heading, the page id for a row.
-const rail = (popup) => [...popup.document.querySelectorAll("#nav > *")]
+const rail = (popup) => [...popup.document.querySelectorAll("#navList > *, #navFoot > *")]
   .map((node) => (node.classList.contains("nav-group") ? `#${node.textContent}` : node.dataset.page));
 
 test("tools made for the active site move to a This page group at the top", async (t) => {
@@ -261,7 +296,7 @@ test("sites without their own tools and non-web pages keep the rail as built", a
     const popup = await open(t, "chrome", {}, { tabs: [{ id: 7, url }] });
     await settle(); await settle();
     const headings = rail(popup).filter((item) => item?.startsWith("#")).map((item) => item.slice(1));
-    assert.deepEqual(headings, Object.values(POPUP_GROUPS), url);
+    assert.deepEqual(headings, Object.values(POPUP_GROUPS).filter(Boolean), url);
     assert.equal(popup.document.querySelector(".nav-here"), null, url);
   }
 });
@@ -291,7 +326,7 @@ test("a group left without rows loses its heading", async (t) => {
 
 test("a new installation opens on the Welcome panel with the edition's default-on tools", async (t) => {
   const expected = {
-    chrome: ["welcomeFocus", "welcomeTabcleaner", "welcomeNocookie", "welcomeUnhook", "welcomeXunhook", "welcomeSpeed", "welcomeJsonformat"],
+    chrome: ["welcomeFocus", "welcomeNocookie", "welcomeUnhook", "welcomeXunhook", "welcomeSpeed", "welcomeJsonformat"],
     safari: ["welcomeFocus", "welcomeNocookie", "welcomeUnhook", "welcomeXunhook", "welcomeSpeed", "welcomeJsonformat"],
     zen: ["welcomeFocus", "welcomeNocookie", "welcomeUnhook", "welcomeXunhook", "welcomeSpeed"],
   };
@@ -315,7 +350,7 @@ test("Welcome switches write each tool's own setting and Done opens Time & Focus
   await settle(); await settle();
   const { document } = popup;
   assert.equal(document.getElementById("welcomeNocookie").checked, false, "reflects a stored setting");
-  for (const [id, key, value] of [["welcomeFocus", "__holster_tt4b_paused", true], ["welcomeTabcleaner", "enabled", false],
+  for (const [id, key, value] of [["welcomeFocus", "__holster_tt4b_paused", true],
     ["welcomeNocookie", "nocookie_enabled", true], ["welcomeSpeed", "vsc_enabled", false]]) {
     document.getElementById(id).click();
     await settle();

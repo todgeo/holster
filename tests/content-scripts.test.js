@@ -515,6 +515,44 @@ test("jsonformat: restores the original page when turned off and keeps its limit
   assert.equal(html.document.querySelector(".sl-jf-wrap"), null, "HTML pages are never touched");
 });
 
+test("jsonformat: numbers and repeated keys stay exactly as the page sent them", async (t) => {
+  const source = String.raw`{"id":1234567890123456789,"price":1.10,"big":1e400,"zero":-0,"a":1,"a":2,"s":"caf\u00e9 \"q\" , [x]","e":[],"o":{}}`;
+  const page = await inject(t, "chrome", "content/jsonformat.js", "https://api.example.com/ids", {
+    html: `<!doctype html><html><head></head><body><pre></pre></body></html>`,
+    setup: (window) => {
+      window.document.querySelector("pre").textContent = source;
+      window.navigator.clipboard = { writeText: async (text) => { window.copied = text; } };
+    },
+  });
+  const { document } = page.window;
+  const expected = [
+    "{", '  "id": 1234567890123456789,', '  "price": 1.10,', '  "big": 1e400,', '  "zero": -0,', '  "a": 1,', '  "a": 2,',
+    '  "s": "café \\"q\\" , [x]",', '  "e": [],', '  "o": {}', "}",
+  ].join("\n");
+  const wrap = document.querySelector(".sl-jf-wrap").cloneNode(true);
+  for (const node of wrap.querySelectorAll(".sl-jf-ellipsis")) node.remove();
+  assert.equal(wrap.textContent, expected);
+  document.querySelector(".sl-jf-toolbar button").click();
+  await settle();
+  assert.equal(page.window.copied, expected, "Copy keeps them too");
+});
+
+test("jsonformat: brackets fold from the keyboard", async (t) => {
+  const page = await inject(t, "chrome", "content/jsonformat.js", "https://api.example.com/k", {
+    html: `<!doctype html><html><head></head><body><pre>{"a":[1,2]}</pre></body></html>`,
+  });
+  const { document, KeyboardEvent } = page.window;
+  const toggle = document.querySelectorAll(".sl-jf-toggle")[1];
+  assert.equal(toggle.getAttribute("role"), "button");
+  assert.equal(toggle.getAttribute("aria-label"), "Array, 2 entries");
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  toggle.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(toggle.nextElementSibling.style.display, "none");
+  toggle.nextElementSibling.nextElementSibling.click();
+  assert.equal(toggle.getAttribute("aria-expanded"), "true", "clicking the dots opens it again");
+});
+
 test("jsonformat: the Raw button wins until the formatter is switched off and on again", async (t) => {
   const page = await inject(t, "chrome", "content/jsonformat.js", "https://api.example.com/x", {
     html: '<!doctype html><html><head></head><body><pre>{"a":1}</pre></body></html>',

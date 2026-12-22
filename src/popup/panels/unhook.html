@@ -11,15 +11,37 @@
     </label>
   </header>
   <div class="page-body">
-    <ul class="card checks" id="unhookFeatures">
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Homepage opens Subscriptions</li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No sidebar suggestions or promo sections</li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No end screen overlays</li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Chat replay stays closed on recorded streams</li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Scroll to comments in fullscreen</li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No Shorts tab or shelves</li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Wider video player</li>
-    </ul>
+    <h2 class="section-label">Hide on YouTube</h2>
+    <div class="card" id="unhookParts">
+      <div class="row">
+        <div class="row-text">
+          <label for="unhookHome">Homepage feed</label>
+          <p class="help">Home opens Subscriptions; Explore is hidden.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="unhookHome" data-key="unhook_home" checked><span class="slider"></span></label>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <label for="unhookSidebar">Suggested videos</label>
+          <p class="help">The player gets their space. Live chat stays; chat replays start closed.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="unhookSidebar" data-key="unhook_sidebar" checked><span class="slider"></span></label>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <label for="unhookEndscreen">End screens</label>
+          <p class="help">No overlays as a video ends. In fullscreen, scroll down for comments.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="unhookEndscreen" data-key="unhook_endscreen" checked><span class="slider"></span></label>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <label for="unhookShorts">Shorts</label>
+          <p class="help">No Shorts links or shelves.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="unhookShorts" data-key="unhook_shorts" checked><span class="slider"></span></label>
+      </div>
+    </div>
     <p class="note">Search still works; only recommendations are removed.</p>
     <p class="note" data-targets="safari">Safari can also hide page elements with Page menu › Hide Distracting Items.</p>
   </div>

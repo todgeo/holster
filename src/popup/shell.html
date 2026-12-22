@@ -149,13 +149,16 @@
     }
     .brand .icon { width: 22px; height: 22px; stroke-width: 1.6; }
     .brand-name { color: var(--text); font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.01em; }
-    .nav {
+    .nav { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .nav-list, .nav-foot { display: flex; flex-direction: column; gap: 1px; padding: 0 var(--sp-3) var(--sp-3) var(--sp-2); }
+    /* Tools stays in place while the list above it scrolls. */
+    .nav-foot { flex-shrink: 0; padding-top: var(--sp-2); border-top: 1px solid var(--border); }
+    .nav-foot:empty { display: none; }
+    .nav-list {
       flex: 1; min-height: 0; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 1px;
-      padding: 0 var(--sp-3) var(--sp-3) var(--sp-2);
       scrollbar-width: none; overscroll-behavior: contain; scroll-padding-block: var(--sp-2);
     }
-    .nav::-webkit-scrollbar { width: 0; }
+    .nav-list::-webkit-scrollbar { width: 0; }
     .nav-group {
       padding: var(--sp-3) var(--sp-2) var(--sp-1);
       font-size: var(--fs-xs); line-height: 16px; font-weight: 600; color: var(--text-muted);
@@ -178,7 +181,6 @@
       background: var(--success);
     }
     .nav-dot.warn { background: var(--warning); }
-    .nav-end { margin-top: auto; padding-top: var(--sp-3); }
 
     /* ── Main column, pages ── */
     .main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -639,7 +641,7 @@
     @container (width < 600px) {
       .brand { justify-content: center; padding: 0; }
       .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-      .nav { padding: 0 var(--sp-2) var(--sp-3); align-items: center; }
+      .nav-list, .nav-foot { padding-inline: var(--sp-2); align-items: center; }
       .nav-group { width: 24px; height: 0; padding: 0; margin: var(--sp-2) 0; border-top: 1px solid var(--border); font-size: 0; }
       .nav-group:first-child { display: none; }
       .nav button { width: 36px; justify-content: center; padding: 0; position: relative; }
@@ -691,10 +693,10 @@
 
   <aside class="rail">
     <div class="brand"><svg class="icon"><use href="#i-holster"/></svg><span class="brand-name">Holster</span>
-      <button data-targets="chrome" type="button" class="btn btn-secondary btn-sm" id="fitPopup" title="Fit controls inside a clipped popup" aria-label="Fit popup" aria-pressed="false">Fit</button>
+      <button data-targets="chrome" type="button" class="btn btn-secondary btn-sm" id="fitPopup" title="Popup cut off? Make it smaller">Shrink</button>
     </div>
     <!-- Built by popup/boot.js from the registered feature modules. -->
-    <nav class="nav" id="nav" aria-label="Holster tools"></nav>
+    <nav class="nav" id="nav" aria-label="Holster tools"><div class="nav-list" id="navList"></div><div class="nav-foot" id="navFoot"></div></nav>
   </aside>
   <main class="main">
     <div class="zen-status" id="permissionStatus" role="status" data-targets="zen"></div>
@@ -717,13 +719,6 @@
               <p class="help">Records time per site. It stays in this browser.</p>
             </div>
             <label class="switch"><input type="checkbox" id="welcomeFocus" data-key="__holster_tt4b_paused" checked><span class="slider"></span></label>
-          </div>
-          <div class="row" data-feature="tabcleaner">
-            <div class="row-text">
-              <label for="welcomeTabcleaner">Tab Cleaner</label>
-              <p class="help">Unloads tabs you haven’t used for 5 minutes. They reload when you click them.</p>
-            </div>
-            <label class="switch"><input type="checkbox" id="welcomeTabcleaner" data-key="enabled" checked><span class="slider"></span></label>
           </div>
           <div class="row" data-feature="nocookie">
             <div class="row-text">

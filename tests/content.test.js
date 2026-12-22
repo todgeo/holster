@@ -348,3 +348,47 @@ test("View Image adds its button once and leaves it alone while the preview is u
   assert.equal(document.querySelectorAll(".sl-view-image").length, 1);
   assert.equal(button().getAttribute("href"), "https://example.com/other.jpg", "the link follows the preview");
 });
+
+test("each part of YouTube Unhook can be switched off on its own", async (t) => {
+  const marks = { home: /page-subtype="home"/, sidebar: /#related/, endscreen: /\.ytp-ce-element/, shorts: /ytd-reel-shelf-renderer/ };
+  const { document, chrome } = await page(t, "chrome", "content/unhook.js", "https://www.youtube.com/watch?v=abc", { data: { unhook_sidebar: false } });
+  const css = () => document.getElementById("sl-unhook").textContent;
+  const hidden = () => Object.keys(marks).filter((part) => marks[part].test(css()));
+  assert.deepEqual(hidden(), ["home", "endscreen", "shorts"]);
+  await chrome.storage.local.set({ unhook_sidebar: true, unhook_shorts: false }); await settle();
+  assert.deepEqual(hidden(), ["home", "sidebar", "endscreen"]);
+  await chrome.storage.local.set({ unhook_home: false, unhook_endscreen: false }); await settle();
+  assert.deepEqual(hidden(), ["sidebar"]);
+});
+
+test("YouTube keeps the side column for a live stream's chat only", async (t) => {
+  const { window, document } = await page(t, "chrome", "content/unhook.js", "https://www.youtube.com/watch?v=abc", {
+    html: `<!doctype html><body><ytd-watch-flexy><div class="ytp-time-display"></div>
+      <div id="secondary" class="ytd-watch-flexy"><ytd-live-chat-frame></ytd-live-chat-frame><div id="related"></div></div></ytd-watch-flexy></body>`,
+  });
+  const shown = (selector) => window.getComputedStyle(document.querySelector(selector)).display !== "none";
+  assert.equal(shown("#secondary"), false, "a recording's chat replay");
+  document.querySelector(".ytp-time-display").classList.add("ytp-live");
+  assert.equal(shown("#secondary"), true, "a live chat");
+  assert.equal(shown("#related"), false, "without the suggestions");
+  document.querySelector("ytd-live-chat-frame").remove();
+  assert.equal(shown("#secondary"), false, "a live stream without chat");
+});
+
+test("View Image stays out of ordinary Google searches", async (t) => {
+  for (const [url, runs] of [
+    ["https://www.google.com/search?q=x", false],
+    ["https://www.google.com/search?q=x&udm=14", false],
+    ["https://www.google.com/search?q=x&udm=2", true],
+    ["https://www.google.com/imgres?imgurl=x", true],
+  ]) {
+    let observers = 0;
+    await page(t, "chrome", "content/viewimage.js", url, {
+      setup(window) {
+        const Base = window.MutationObserver;
+        window.MutationObserver = class extends Base { observe(...args) { observers += 1; super.observe(...args); } };
+      },
+    });
+    assert.equal(observers > 0, runs, url);
+  }
+});

@@ -27,6 +27,7 @@
     "livecss_www.youtube.com": "ytd-rich-grid-renderer {\n  --ytd-rich-grid-items-per-row: 5 !important;\n}\n",
     darkmode_global: false,
     "darkmode_news.ycombinator.com": true,
+    enabled: true,
     xdim_enabled: true,
     xdim_theme: "jade",
   };

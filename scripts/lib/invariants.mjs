@@ -7,7 +7,7 @@ import { DYNAMIC_CONTENT_SCRIPTS, EXTENSION_PAGES_CSP } from "../features.mjs";
 import { listFiles } from "./files.mjs";
 import { manifestReferences } from "./manifest.mjs";
 
-// Patterns that must not appear in Holster' own packaged code.
+// Patterns that must not appear in Holster's own packaged code.
 export const FORBIDDEN_SOURCE_PATTERNS = Object.freeze([
   [/window\s*\.\s*(confirm|alert|prompt)\b/, "blocking browser dialog"],
   [/(?<![\w.$]|function )(confirm|alert|prompt)\s*\(/, "blocking browser dialog"],

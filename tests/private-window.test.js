@@ -26,6 +26,8 @@ test("tab cleaner never closes or saves private tabs", async () => {
       remove: async (id) => { removed.push(id); },
       discard: async () => {},
     },
+    runtime: { onInstalled: event() },
+    scripting: { executeScript: async () => [{ result: false }] },
     alarms: { get: async () => ({ name: "tabCleanup" }), create() {}, onAlarm: event() },
     storage: {
       local: {
@@ -34,7 +36,7 @@ test("tab cleaner never closes or saves private tabs", async () => {
       },
     },
   };
-  vm.runInNewContext(readRoot("src/background/tab-cleaner.js"), { chrome, URL, Date, Number, Promise });
+  vm.runInNewContext(readRoot("src/background/tab-cleaner.js"), { chrome, URL, Date, Number, Promise, setTimeout, clearTimeout });
 
   await Promise.all(chrome.alarms.onAlarm.fire({ name: "tabCleanup" }));
 

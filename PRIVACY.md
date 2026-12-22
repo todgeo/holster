@@ -6,7 +6,7 @@ Holster works without an account. It has no analytics, advertising, remote backu
 
 - **Time & Focus** tracks active browsing by default. Site identifiers, visit counts, time, focus sessions, categories and limits are stored locally. Rules can use page URLs. Turn tracking off in Time & Focus to stop new activity records. Pausing page tools on a site leaves tracking running.
 - **Page tools** inspect and change pages, media or styles where enabled. Settings, site names, exclusions, custom CSS and video preferences can persist in extension storage.
-- **Tab Cleaner** on Chrome can close or unload tabs. The close option keeps up to 50 entries with titles, URLs and timestamps for reopening.
+- **Tab Cleaner** on Chrome can close or unload tabs once you switch it on. Before that it checks inside the page whether you typed text there; only yes or no leaves the page, and nothing is stored. The close option keeps up to 50 entries with titles, URLs and timestamps for reopening.
 - **Redirect Tracer** can see full URLs, including query strings. Chains are held for the browser session and removed when their tab closes.
 - **Cookie Editor** reads and changes cookies for the selected site when you use it. Changes affect the browser's real cookie store and can sign you out.
 - **Diagnostics** keeps a limited list of recent errors in memory and redacts URLs. Review any information before sharing it.

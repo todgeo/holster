@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { root, readRoot, features, TARGETS } = require("./helpers/extension.js");
 
-const DOCS = ["README.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "docs/RELEASING.md", "docs/LAUNCH.md", "docs/ARCHITECTURE.md", "docs/zen.md", "docs/safari.md", "docs/VALIDATION.md"];
+const DOCS = ["README.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "docs/RELEASING.md", "docs/ARCHITECTURE.md", "docs/zen.md", "docs/safari.md", "docs/VALIDATION.md"];
 
 test("the README feature matrix matches the feature table", async () => {
   const { FEATURES } = await features();

@@ -48,7 +48,6 @@
   const DEFAULT_ADVANCED = {
     opacity: 0.3,
     buttonSize: 14,
-    logLevel: "Warning",
   };
 
   const DEFAULT_SITE_RULES = [
@@ -478,12 +477,11 @@
     if (handledKeyEvents.has(event)) return;
     if (!canRun()) return;
     if (event.defaultPrevented || event.metaKey) return;
-    // Strict editions (Zen) never take over modifier shortcuts or keys typed
-    // into editable content.
-    if (globalThis.HolsterBuild.flags.speedStrictKeys === true &&
-        (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.altKey ||
-         event.composedPath().some(isTypingTarget))) return;
-    if (isTypingTarget(event.target) && !settings.preferences.exclusiveKeys) return;
+    // Never take a key the user is typing. The composed path also sees fields
+    // inside a page's web components, where event.target is only their host.
+    if (event.isComposing || event.keyCode === 229 || event.composedPath().some(isTypingTarget)) return;
+    // Strict editions (Zen) leave modifier shortcuts to the browser.
+    if (globalThis.HolsterBuild.flags.speedStrictKeys === true && (event.ctrlKey || event.altKey)) return;
 
     const shortcut = settings.shortcuts.find((item) => shortcutMatches(item, event));
     if (!shortcut) return;

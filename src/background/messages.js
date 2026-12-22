@@ -1,6 +1,6 @@
 "use strict";
 
-// Trusted-sender message router for requests from Holster' own extension
+// Trusted-sender message router for requests from Holster's own extension
 // pages (popup, options). Modules register handlers with
 // HolsterMessages.on(type, async (message, sender) => response).
 // Content scripts have their own, separate routes

@@ -35,8 +35,7 @@ export const EXTENSION_PAGES_CSP = "default-src 'none'; script-src 'self'; objec
 //   nocookieRejectOnlyForced  cookie banners: only click recognized reject buttons
 //   jstoggleBackend           "contentSettings" (Chrome API) | "dnr" (CSP header rules);
 //                             also selects the JS Toggle background file below
-//   speedStrictKeys           video speed shortcuts never fire while typing or
-//                             composing, and never with Ctrl/Alt
+//   speedStrictKeys           video speed shortcuts never fire with Ctrl/Alt
 export const TARGET_FLAGS = Object.freeze({
   chrome: Object.freeze({ nocookieRejectOnlyForced: false, jstoggleBackend: "contentSettings", speedStrictKeys: false }),
   safari: Object.freeze({ nocookieRejectOnlyForced: false, jstoggleBackend: "dnr", speedStrictKeys: false }),

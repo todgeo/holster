@@ -47,43 +47,127 @@
     return node;
   }
 
+  // The page's own tokens, so numbers keep every digit ("1.10", 19-digit IDs)
+  // and repeated keys stay visible: JSON.parse would change both. Only called
+  // with text JSON.parse has accepted.
+  const TOKEN = /[{}[\],:]|"[^"\\]*(?:\\.[^"\\]*)*"|[^\s{}[\],:"]+/g;
+  const tokenText = (token) => (token[0] === '"' && token.includes("\\") ? JSON.stringify(JSON.parse(token)) : token);
+  const typeOf = (token) => {
+    if (token[0] === '"') return "string";
+    if (token === "null") return "null";
+    return token === "true" || token === "false" ? "bool" : "number";
+  };
+
+  // Nested { open, entries: [{ key, value }] } nodes with token strings as
+  // leaves; containers past the depth limit become null.
+  function tokenTree(tokens) {
+    const root = { open: "[", entries: [] };
+    const stack = [root];
+    let key = null;
+    let skipping = 0; // open containers below the depth limit
+    const add = (value) => {
+      stack[stack.length - 1].entries.push({ key, value });
+      key = null;
+    };
+    for (const token of tokens) {
+      if (token === "{" || token === "[") {
+        if (skipping || stack.length > MAX_JSON_DEPTH) {
+          if (!skipping) add(null);
+          skipping += 1;
+          continue;
+        }
+        const node = { open: token, entries: [] };
+        add(node);
+        stack.push(node);
+      } else if (token === "}" || token === "]") {
+        if (skipping) skipping -= 1;
+        else stack.pop();
+      } else if (!skipping && token !== "," && token !== ":") {
+        if (stack[stack.length - 1].open === "{" && key === null) key = tokenText(token);
+        else add(token);
+      }
+    }
+    return root.entries[0].value;
+  }
+
+  // Indented like JSON.stringify(value, null, 2), at any depth.
+  function prettyPrint(tokens) {
+    const out = [];
+    let depth = 0;
+    const newline = () => out.push("\n", "  ".repeat(depth));
+    tokens.forEach((token, index) => {
+      if (token === "{" || token === "[") {
+        out.push(token);
+        depth += 1;
+        if (!"}]".includes(tokens[index + 1])) newline();
+      } else if (token === "}" || token === "]") {
+        depth -= 1;
+        if (!"{[".includes(tokens[index - 1])) newline();
+        out.push(token);
+      } else if (token === ",") {
+        out.push(token);
+        newline();
+      } else out.push(token === ":" ? ": " : tokenText(token));
+    });
+    return out.join("");
+  }
+
+  function setCollapsed(toggle, collapsed) {
+    const block = toggle.nextElementSibling;
+    toggle.dataset.collapsed = String(collapsed);
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    block.style.display = collapsed ? "none" : "";
+    block.nextElementSibling.style.display = collapsed ? "inline" : "none";
+  }
+
   function appendValue(parent, value, depth) {
-    if (depth >= MAX_JSON_DEPTH) {
+    if (value === null) {
       parent.append(span("sl-jf-null", "[depth limit]"));
       return;
     }
-
-    if (value === null || typeof value !== "object") {
-      const text = JSON.stringify(value);
-      const type = text === "null" ? "null" : typeof value === "boolean" ? "bool" : typeof value;
-      parent.append(span("sl-jf-" + type, text));
+    if (typeof value === "string") {
+      parent.append(span("sl-jf-" + typeOf(value), tokenText(value)));
       return;
     }
 
-    const isArray = Array.isArray(value);
-    const open = isArray ? "[" : "{";
+    const { open, entries } = value;
+    const isArray = open === "[";
     const close = isArray ? "]" : "}";
-    const entries = isArray ? value : Object.keys(value);
     if (entries.length === 0) {
       parent.append(open + close);
       return;
     }
 
     const toggle = span("sl-jf-toggle", open);
-    toggle.dataset.collapsed = "false";
+    toggle.tabIndex = 0;
+    toggle.setAttribute("role", "button");
+    toggle.setAttribute("aria-label", `${isArray ? "Array" : "Object"}, ${entries.length} ${entries.length === 1 ? "entry" : "entries"}`);
     const block = span("sl-jf-collapsible", "\n");
     const ellipsis = span("sl-jf-ellipsis", "...");
-    ellipsis.style.display = "none";
     const innerPad = "  ".repeat(depth + 1);
 
     entries.forEach((entry, index) => {
       block.append(innerPad);
-      if (!isArray) block.append(span("sl-jf-key", '"' + entry + '"'), ": ");
-      appendValue(block, isArray ? entry : value[entry], depth + 1);
+      if (!isArray) block.append(span("sl-jf-key", entry.key), ": ");
+      appendValue(block, entry.value, depth + 1);
       block.append(index < entries.length - 1 ? ",\n" : "\n");
     });
 
     parent.append(toggle, block, ellipsis, "  ".repeat(depth) + close);
+    setCollapsed(toggle, false);
+  }
+
+  // navigator.clipboard is missing on plain http pages.
+  async function copyText(text) {
+    if (navigator.clipboard) return navigator.clipboard.writeText(text);
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    area.remove();
+    if (!copied) throw new Error("copy failed");
+    return undefined;
   }
 
   function applyJsonFormat() {
@@ -98,77 +182,90 @@
       raw = document.body.textContent;
     }
 
-    let parsed;
+    if (raw.length > MAX_JSON_CHARS) return;
     try {
-      if (raw.length > MAX_JSON_CHARS) return;
-      parsed = JSON.parse(raw.trim());
+      JSON.parse(raw);
     } catch {
       return; // Can't parse — bail
     }
+    const tokens = raw.match(TOKEN);
 
     // Inject styles
     const style = document.createElement("style");
     style.id = STYLE_ID;
+    // Colours are the DESIGN.md tokens.
     style.textContent = `
+      :root {
+        color-scheme: light dark;
+        --sl-jf-surface: #FFFFFF; --sl-jf-hover: #F0ECE4; --sl-jf-border: #CFC7B9;
+        --sl-jf-text: #1F1C17; --sl-jf-muted: #6B6357; --sl-jf-accent: #A8501C;
+        --sl-jf-code: #3E5F2A; --sl-jf-info: #2F6DB5; --sl-jf-warning: #9A6A00;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --sl-jf-surface: #1E1C19; --sl-jf-hover: #282521; --sl-jf-border: #48423A;
+          --sl-jf-text: #EDE8DF; --sl-jf-muted: #A39A8C; --sl-jf-accent: #E08A4F;
+          --sl-jf-code: #B5D39A; --sl-jf-info: #7FB0EC; --sl-jf-warning: #E3B341;
+        }
+      }
       body {
         margin: 0; padding: 0;
-        background: #1a1a2e !important;
-        color: #e0e0e0 !important;
-        font-family: 'SF Mono', 'Consolas', 'Monaco', 'Menlo', monospace !important;
+        background: var(--sl-jf-surface) !important;
+        color: var(--sl-jf-text) !important;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace !important;
         font-size: 13px !important;
         line-height: 1.5 !important;
       }
       .sl-jf-wrap {
-        padding: 16px 20px;
+        padding: 16px 24px;
         white-space: pre;
         overflow-x: auto;
         tab-size: 2;
       }
-      .sl-jf-key { color: #e94560; }
-      .sl-jf-string { color: #a8d8a8; }
-      .sl-jf-number { color: #6ab0f3; }
-      .sl-jf-bool { color: #f3d86a; }
-      .sl-jf-null { color: #888; font-style: italic; }
+      .sl-jf-key { color: var(--sl-jf-accent); }
+      .sl-jf-string { color: var(--sl-jf-code); }
+      .sl-jf-number { color: var(--sl-jf-info); }
+      .sl-jf-bool { color: var(--sl-jf-warning); }
+      .sl-jf-null { color: var(--sl-jf-muted); font-style: italic; }
       .sl-jf-toggle {
         cursor: pointer;
         user-select: none;
         position: relative;
+        border-radius: 4px;
       }
-      .sl-jf-toggle:hover { text-decoration: underline; }
+      .sl-jf-toggle:hover { background: var(--sl-jf-hover); }
       .sl-jf-toggle::before {
         content: "▼";
         display: inline-block;
-        width: 1em;
-        margin-left: -1em;
-        font-size: 10px;
-        color: #666;
-        transition: transform 0.15s;
+        width: 7px;
+        margin-left: -7px;
+        font-size: 8px;
+        vertical-align: 1px;
+        color: var(--sl-jf-muted);
       }
-      .sl-jf-toggle[data-collapsed="true"]::before {
-        transform: rotate(-90deg);
-      }
-      .sl-jf-ellipsis {
-        color: #666;
-        cursor: pointer;
-      }
+      .sl-jf-toggle[data-collapsed="true"]::before { transform: rotate(-90deg); }
+      .sl-jf-ellipsis { color: var(--sl-jf-muted); cursor: pointer; }
       .sl-jf-toolbar {
         position: fixed; top: 8px; right: 12px;
-        display: flex; gap: 6px; z-index: 99999;
+        display: flex; gap: 8px; z-index: 99999;
       }
       .sl-jf-toolbar button {
-        padding: 5px 10px;
-        background: #16213e;
-        color: #aaa;
-        border: 1px solid #2a2a4a;
-        border-radius: 5px;
-        font-size: 11px;
-        font-family: -apple-system, sans-serif;
+        height: 28px; padding: 0 12px;
+        background: var(--sl-jf-surface);
+        color: var(--sl-jf-text);
+        border: 1px solid var(--sl-jf-border);
+        border-radius: 6px;
+        font: 500 12px system-ui, -apple-system, sans-serif;
         cursor: pointer;
-        transition: background 0.15s, color 0.15s;
       }
-      .sl-jf-toolbar button:hover {
-        background: #1b2a4a;
-        color: #fff;
+      .sl-jf-toolbar button:hover { background: var(--sl-jf-hover); }
+      .sl-jf-toggle:focus-visible, .sl-jf-toolbar button:focus-visible {
+        outline: 2px solid var(--sl-jf-accent);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .sl-jf-toggle::before { transition: transform 120ms; }
+        .sl-jf-toolbar button { transition: background-color 120ms; }
       }
     `;
 
@@ -184,8 +281,8 @@
     const copyBtn = document.createElement("button");
     copyBtn.textContent = "Copy";
     copyBtn.addEventListener("click", () => {
-      navigator.clipboard.writeText(JSON.stringify(parsed, null, 2)).then(() => {
-        copyBtn.textContent = "Copied!";
+      copyText(prettyPrint(tokens)).then(() => "Copied", () => "Copy failed").then((label) => {
+        copyBtn.textContent = label;
         setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
       });
     });
@@ -198,18 +295,12 @@
     });
 
     const collapseBtn = document.createElement("button");
-    collapseBtn.textContent = "Collapse All";
+    collapseBtn.textContent = "Collapse all";
+    let allCollapsed = false;
     collapseBtn.addEventListener("click", () => {
-      const all = document.querySelectorAll(".sl-jf-toggle");
-      const shouldCollapse = collapseBtn.textContent === "Collapse All";
-      all.forEach((t) => {
-        t.dataset.collapsed = shouldCollapse ? "true" : "false";
-        const block = t.nextElementSibling;
-        const ellipsis = block.nextElementSibling;
-        if (block) block.style.display = shouldCollapse ? "none" : "";
-        if (ellipsis) ellipsis.style.display = shouldCollapse ? "inline" : "none";
-      });
-      collapseBtn.textContent = shouldCollapse ? "Expand All" : "Collapse All";
+      allCollapsed = !allCollapsed;
+      for (const toggle of document.querySelectorAll(".sl-jf-toggle")) setCollapsed(toggle, allCollapsed);
+      collapseBtn.textContent = allCollapsed ? "Expand all" : "Collapse all";
     });
 
     toolbar.appendChild(copyBtn);
@@ -220,20 +311,21 @@
     const wrap = document.createElement("div");
     wrap.className = "sl-jf-wrap";
     const formatted = document.createDocumentFragment();
-    appendValue(formatted, parsed, 0);
+    appendValue(formatted, tokenTree(tokens), 0);
     wrap.append(formatted);
     document.body.replaceChildren(toolbar, wrap);
 
-    // Toggle click handler (event delegation)
+    // One handler for every bracket and its "..."
+    const flip = (toggle) => setCollapsed(toggle, toggle.dataset.collapsed !== "true");
     wrap.addEventListener("click", (e) => {
-      const toggle = e.target.closest(".sl-jf-toggle");
-      if (!toggle) return;
-      const collapsed = toggle.dataset.collapsed === "true";
-      toggle.dataset.collapsed = collapsed ? "false" : "true";
-      const block = toggle.nextElementSibling;
-      const ellipsis = block.nextElementSibling;
-      if (block) block.style.display = collapsed ? "" : "none";
-      if (ellipsis) ellipsis.style.display = collapsed ? "none" : "inline";
+      const toggle = e.target.closest(".sl-jf-toggle") ||
+        e.target.closest(".sl-jf-ellipsis")?.previousElementSibling.previousElementSibling;
+      if (toggle) flip(toggle);
+    });
+    wrap.addEventListener("keydown", (e) => {
+      if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches(".sl-jf-toggle")) return;
+      e.preventDefault();
+      flip(e.target);
     });
   }
 

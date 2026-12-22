@@ -5,9 +5,12 @@
 (() => {
   const { saveLocal, removeLocal } = HolsterPopup;
 
+  const DEFAULT_TIMEOUT_MIN = 30; // as in background/tab-cleaner.js
+
   const enabledEl = document.getElementById("enabled");
   const timeoutEl = document.getElementById("timeout");
   const hostInput = document.getElementById("hostInput");
+  const hostError = document.getElementById("hostError");
   const addBtn = document.getElementById("addBtn");
   const listEl = document.getElementById("list");
   const actionEl = document.getElementById("tabcleanerAction");
@@ -32,8 +35,8 @@
 
   async function loadTabCleaner() {
     const data = await chrome.storage.local.get(["enabled", "timeoutMin", "exclusions", "tabcleaner_action"]);
-    enabledEl.checked = data.enabled !== false;
-    timeoutEl.value = data.timeoutMin || 5;
+    enabledEl.checked = data.enabled === true;
+    timeoutEl.value = data.timeoutMin || DEFAULT_TIMEOUT_MIN;
     showState();
     showAction(data.tabcleaner_action);
     renderExclusionList(exclusionsOf(data));
@@ -51,17 +54,26 @@
   });
 
   timeoutEl.addEventListener("change", () => {
-    const val = Math.max(1, Math.min(1440, parseInt(timeoutEl.value, 10) || 5));
+    const val = Math.max(1, Math.min(1440, parseInt(timeoutEl.value, 10) || DEFAULT_TIMEOUT_MIN));
     timeoutEl.value = val;
     showState();
     saveLocal({ timeoutMin: val });
   });
 
+  function showHostError(message) {
+    hostError.textContent = message;
+    hostError.hidden = !message;
+    hostInput.toggleAttribute("aria-invalid", !!message);
+  }
+
   async function addHost() {
     const host = hostInput.value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[/:?#].*$/, "");
     if (!host) return;
     // Same rule as the settings backup: plain hostnames only.
-    if (!HolsterSettings.isHostname(host)) return;
+    if (!HolsterSettings.isHostname(host)) {
+      showHostError("Enter a site name such as example.com.");
+      return;
+    }
     const exclusions = exclusionsOf(await chrome.storage.local.get(["exclusions"]));
     if (!exclusions.includes(host)) {
       exclusions.push(host);
@@ -72,6 +84,7 @@
   }
 
   addBtn.addEventListener("click", addHost);
+  hostInput.addEventListener("input", () => showHostError(""));
   hostInput.addEventListener("keydown", (e) => { if (e.key === "Enter") addHost(); });
 
   async function removeHost(host) {
@@ -183,6 +196,6 @@
   HolsterPopup.register({
     privateWrites: true,
     id: "tabcleaner", label: "Tab Cleaner", icon: "copy-x", load: loadTabCleaner,
-    state: ({ data }) => data.enabled !== false,
+    state: ({ data }) => data.enabled === true,
   });
 })();

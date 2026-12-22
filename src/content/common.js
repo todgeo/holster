@@ -7,7 +7,7 @@ globalThis.HolsterContent ??= (() => {
   const host = String(location.hostname || "").toLowerCase();
   const started = new Set();
 
-  // True when the user paused Holster' page tools on this site (Tools panel).
+  // True when the user paused Holster's page tools on this site (Tools panel).
   function isPaused(data) {
     return Array.isArray(data?.sl_paused_hosts) && data.sl_paused_hosts.includes(host);
   }

@@ -12,7 +12,9 @@
   let chatObserver = null;
   let chatOpenedByUserFor = "";
 
-  const UNHOOK_CSS = `
+  // One stylesheet section per switch in the popup.
+  const CSS = {
+    home: `
     /* Homepage: hide feed entirely */
     ytd-browse[page-subtype="home"] #contents.ytd-rich-grid-renderer,
     ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
@@ -22,7 +24,7 @@
     ytd-browse[page-subtype="home"] .ytd-browse-chips-wrapper {
       display: none !important;
     }
-    /* Black homepage background with message */
+    /* Homepage message, visible until Subscriptions opens */
     ytd-browse[page-subtype="home"] #primary {
       display: flex !important;
       justify-content: center;
@@ -36,16 +38,52 @@
       font-family: 'YouTube Sans', 'Roboto', sans-serif;
       font-weight: 500;
     }
-    /* Sidebar suggestions on video pages */
-    #secondary.ytd-watch-flexy,
+    /* Trending / Explore feed */
+    ytd-browse[page-subtype="trending"] #contents {
+      display: none !important;
+    }
+    /* Homepage chips / categories bar */
+    #chips-wrapper.ytd-feed-filter-chip-bar-renderer,
+    ytd-feed-filter-chip-bar-renderer {
+      display: none !important;
+    }
+    /* Home and Explore entries in the menu */
+    ytd-guide-entry-renderer:has(a[title="Home"]),
+    ytd-mini-guide-entry-renderer:has(a[title="Home"]),
+    ytd-guide-section-renderer:has(a[title="Music"]),
+    ytd-guide-section-renderer:has(a[title="Gaming"]),
+    ytd-guide-section-renderer:has(a[title="Sports"]),
+    ytd-guide-section-renderer:has(a[title="YouTube Music"]),
+    ytd-guide-section-renderer:has(a[title="YouTube Kids"]),
+    ytd-guide-entry-renderer:has(a[title="Report history"]),
+    #footer.ytd-guide-renderer,
+    ytd-guide-renderer #footer,
+    ytd-mini-guide-entry-renderer:has(a[title="Music"]),
+    ytd-mini-guide-entry-renderer:has(a[title="Gaming"]),
+    ytd-mini-guide-entry-renderer:has(a[title="Sports"]) {
+      display: none !important;
+    }
+    /* "For You" / recommendation shelves */
+    ytd-rich-shelf-renderer:not([is-shorts]) {
+      display: none !important;
+    }`,
+    sidebar: `
+    /* Suggestions beside the video */
     ytd-watch-next-secondary-results-renderer,
     #related {
       display: none !important;
     }
-    /* Make video player wider without sidebar */
-    ytd-watch-flexy[flexy][is-two-columns_] #primary.ytd-watch-flexy {
-      max-width: 100% !important;
+    /* The whole column, so the player gets its width. A live stream keeps it for
+       its chat (isChatReplay below reads the same .ytp-live marker). */
+    ytd-watch-flexy:not(:has(.ytp-time-display.ytp-live)) #secondary.ytd-watch-flexy,
+    ytd-watch-flexy:not(:has(ytd-live-chat-frame)) #secondary.ytd-watch-flexy {
+      display: none !important;
     }
+    ytd-watch-flexy[flexy][is-two-columns_]:not(:has(.ytp-time-display.ytp-live)) #primary.ytd-watch-flexy,
+    ytd-watch-flexy[flexy][is-two-columns_]:not(:has(ytd-live-chat-frame)) #primary.ytd-watch-flexy {
+      max-width: 100% !important;
+    }`,
+    endscreen: `
     /* End screen suggestions & cards */
     .ytp-ce-element,
     .ytp-endscreen-content,
@@ -62,53 +100,34 @@
     }
     ytd-watch-flexy[fullscreen] #columns.ytd-watch-flexy {
       display: flex !important;
-    }
-    /* Trending / Explore feed */
-    ytd-browse[page-subtype="trending"] #contents {
-      display: none !important;
-    }
-    /* Homepage chips / categories bar */
-    #chips-wrapper.ytd-feed-filter-chip-bar-renderer,
-    ytd-feed-filter-chip-bar-renderer {
-      display: none !important;
-    }
-    /* Sidebar sections */
-    ytd-guide-entry-renderer:has(a[title="Home"]),
-    ytd-mini-guide-entry-renderer:has(a[title="Home"]),
+    }`,
+    shorts: `
+    /* Shorts in the menu */
     ytd-guide-entry-renderer:has(a[href="/shorts/"]),
     ytd-mini-guide-entry-renderer:has(a[href="/shorts/"]),
     ytd-guide-entry-renderer:has(a[title="Shorts"]),
-    ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
-    ytd-guide-section-renderer:has(a[title="Music"]),
-    ytd-guide-section-renderer:has(a[title="Gaming"]),
-    ytd-guide-section-renderer:has(a[title="Sports"]),
-    ytd-guide-section-renderer:has(a[title="YouTube Music"]),
-    ytd-guide-section-renderer:has(a[title="YouTube Kids"]),
-    ytd-guide-entry-renderer:has(a[title="Report history"]),
-    #footer.ytd-guide-renderer,
-    ytd-guide-renderer #footer,
-    ytd-mini-guide-entry-renderer:has(a[title="Music"]),
-    ytd-mini-guide-entry-renderer:has(a[title="Gaming"]),
-    ytd-mini-guide-entry-renderer:has(a[title="Sports"]) {
+    ytd-mini-guide-entry-renderer:has(a[title="Shorts"]) {
       display: none !important;
     }
-    /* Shorts shelf */
+    /* Shorts shelves */
     ytd-rich-shelf-renderer[is-shorts],
     ytd-reel-shelf-renderer {
       display: none !important;
-    }
-    /* "For You" / recommendation shelves */
-    ytd-rich-shelf-renderer {
-      display: none !important;
-    }
-  `;
+    }`,
+  };
+  const PARTS = Object.keys(CSS);
+  const partKey = (part) => `unhook_${part}`;
+  let parts = {}; // { home: true, … }: what is hidden now
 
   function inject() {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement("style");
-    style.id = STYLE_ID;
-    style.textContent = UNHOOK_CSS;
-    (document.head || document.documentElement).appendChild(style);
+    let style = document.getElementById(STYLE_ID);
+    if (!style) {
+      style = document.createElement("style");
+      style.id = STYLE_ID;
+      (document.head || document.documentElement).appendChild(style);
+    }
+    const css = PARTS.filter((part) => parts[part]).map((part) => CSS[part]).join("\n");
+    if (style.textContent !== css) style.textContent = css;
   }
 
   function remove() {
@@ -121,7 +140,7 @@
   }
 
   function redirectHomeToSubscriptions() {
-    if (!enabled || !isYouTubeHome()) return;
+    if (!enabled || !parts.home || !isYouTubeHome()) return;
     location.replace(`${location.origin}${SUBSCRIPTIONS_PATH}`);
   }
 
@@ -150,7 +169,7 @@
   }
 
   function collapseChatReplay() {
-    if (!enabled || chatOpenedByUserFor === videoId()) return;
+    if (!enabled || !parts.sidebar || chatOpenedByUserFor === videoId()) return;
     for (const frame of document.querySelectorAll("ytd-live-chat-frame:not([collapsed])")) {
       if (!isChatReplay(frame)) continue;
       const button = frame.querySelector("#show-hide-button button, #show-hide-button tp-yt-paper-button");
@@ -163,7 +182,7 @@
   // page scrolling. Scroll the page itself so the info below the video is reachable.
   // Registered at document_start, so it runs before YouTube's own listener.
   function scrollFullscreenPage(event) {
-    if (!enabled || !(document.fullscreenElement || document.webkitFullscreenElement) || event.ctrlKey || !event.deltaY) return;
+    if (!enabled || !parts.endscreen || !(document.fullscreenElement || document.webkitFullscreenElement) || event.ctrlKey || !event.deltaY) return;
     if (!document.querySelector("ytd-watch-flexy[fullscreen]")) return;
     if (event.target instanceof Element && event.target.closest(".ytp-popup, .ytp-settings-menu")) return;
     const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? window.innerHeight : 1;
@@ -223,16 +242,16 @@
     document.removeEventListener("yt-navigate-finish", handleNavigation);
   }
 
-  // Applied live on enable/disable and site pause.
-  HolsterContent.watch(["unhook_enabled"], (data, { paused }) => {
-    const next = data.unhook_enabled !== false && !paused;
-    if (next === enabled && (!next || document.getElementById(STYLE_ID))) return;
-    enabled = next;
+  // Applied live: enable/disable, site pause and each part's own switch.
+  HolsterContent.watch(["unhook_enabled", ...PARTS.map(partKey)], (data, { paused }) => {
+    enabled = data.unhook_enabled !== false && !paused;
+    parts = Object.fromEntries(PARTS.map((part) => [part, data[partKey(part)] !== false]));
     if (enabled) {
       redirectHomeToSubscriptions();
       inject();
       startNavigationWatch();
       startPlayerWatch();
+      collapseChatReplay();
     } else {
       remove();
       stopNavigationWatch();

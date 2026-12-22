@@ -196,9 +196,24 @@
     stopCurrent?.();
   }
 
+  // Match patterns cannot tell Google Images from the rest of Google Search.
+  function onGoogleImages() {
+    const query = new URLSearchParams(location.search);
+    return query.get("udm") === "2" || query.get("tbm") === "isch" || location.pathname === "/imgres";
+  }
+
+  let enabled = false;
+  function sync() {
+    if (enabled && onGoogleImages()) start();
+    else stop();
+  }
+
   // Toggle lives in the Tools panel; applied live, and a paused site is left untouched.
   HolsterContent.watch(["viewimage_enabled"], (data, { paused }) => {
-    if (data.viewimage_enabled !== false && !paused) start();
-    else stop();
+    enabled = data.viewimage_enabled !== false && !paused;
+    sync();
   });
+  // Google can switch between result types without loading a new page.
+  window.addEventListener("popstate", sync);
+  window.navigation?.addEventListener?.("currententrychange", sync);
 })();

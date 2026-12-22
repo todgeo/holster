@@ -27,7 +27,6 @@
   const VSC_DEFAULT_ADVANCED = {
     opacity: 0.3,
     buttonSize: 14,
-    logLevel: "Warning",
   };
 
   const VSC_DEFAULT_SITE_RULES = [
@@ -48,7 +47,6 @@
   const vscExclusiveKeys = document.getElementById("vscExclusiveKeys");
   const vscOpacity = document.getElementById("vscOpacity");
   const vscButtonSize = document.getElementById("vscButtonSize");
-  const vscLogLevel = document.getElementById("vscLogLevel");
   const vscSiteRules = document.getElementById("vscSiteRules");
   const vscAddSiteRule = document.getElementById("vscAddSiteRule");
   const vscCustomCss = document.getElementById("vscCustomCss");
@@ -117,7 +115,6 @@
     vscExclusiveKeys.checked = !!vscState.preferences.exclusiveKeys;
     vscOpacity.value = vscState.advanced.opacity;
     vscButtonSize.value = vscState.advanced.buttonSize;
-    vscLogLevel.value = vscState.advanced.logLevel || "Warning";
     vscCustomCss.value = vscState.customCss;
     renderVscShortcuts();
     renderVscSiteRules();
@@ -222,10 +219,10 @@
       hideController: vscHideDefault.checked,
       exclusiveKeys: vscExclusiveKeys.checked,
     };
+    const opacity = vscOpacity.value === "" ? VSC_DEFAULT_ADVANCED.opacity : Number(vscOpacity.value);
     vscState.advanced = {
-      opacity: Math.max(0, Math.min(1, Number(vscOpacity.value) || VSC_DEFAULT_ADVANCED.opacity)),
+      opacity: Math.max(0, Math.min(1, opacity)),
       buttonSize: Math.max(10, Math.min(32, parseInt(vscButtonSize.value) || VSC_DEFAULT_ADVANCED.buttonSize)),
-      logLevel: vscLogLevel.value || "Warning",
     };
     vscState.customCss = vscCustomCss.value;
   }
@@ -259,7 +256,6 @@
     vscExclusiveKeys,
     vscOpacity,
     vscButtonSize,
-    vscLogLevel,
     vscCustomCss,
   ].forEach((el) => {
     el.addEventListener(el === vscCustomCss ? "input" : "change", saveVscSoon);

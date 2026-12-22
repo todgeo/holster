@@ -1,14 +1,16 @@
 "use strict";
 
 // Runs after every feature module: builds the navigation rail from the
-// registry (grouped by each page's data-group, set by the build), moves the
+// registry (grouped by each page's data-group, set by the build; the "tools"
+// group stays at the bottom while the rest scrolls), moves the
 // tools made for the active site to a "This page" group at the top, keeps the
 // "on here" dots current, opens a new installation on the Welcome panel and
 // otherwise restores the last open page, and shows edition-specific notices.
 (() => {
   const { registered, privatePopup, saveLocal, activeHost, icon } = HolsterPopup;
   const modules = registered();
-  const nav = document.getElementById("nav");
+  const navList = document.getElementById("navList");
+  const navFoot = document.getElementById("navFoot");
   const buttons = new Map();
   let current = null;
   let welcomeOpen = false;
@@ -27,7 +29,7 @@
     const pageGroup = page.dataset.group || "";
     if (pageGroup !== group) {
       group = pageGroup;
-      nav.append(groupHeading(page.dataset.groupLabel || "", pageGroup === "tools" ? "nav-group nav-end" : "nav-group"));
+      if (group !== "tools") navList.append(groupHeading(page.dataset.groupLabel || ""));
     }
     const button = document.createElement("button");
     button.type = "button";
@@ -38,7 +40,7 @@
     label.textContent = module.label;
     button.append(icon(module.icon), label);
     button.addEventListener("click", () => show(module.id, true));
-    nav.append(button);
+    (group === "tools" ? navFoot : navList).append(button);
     buttons.set(module.id, button);
   }
 
@@ -60,7 +62,7 @@
       else button.removeAttribute("aria-current");
     }
     for (const page of document.querySelectorAll(".page")) page.classList.toggle("active", page.id === `page-${id}`);
-    // The rail scrolls; keep the active row in view (e.g. Tools restored at the bottom).
+    // The rail scrolls; keep the active row in view.
     buttons.get(id)?.scrollIntoView?.({ block: "nearest" });
     const report = (error) => globalThis.HolsterDiagnostics?.record(`popup:${id}`, error);
     try {
@@ -77,9 +79,8 @@
   function fitPopup(enabled) {
     if (!fitButton) return;
     document.body.classList.toggle("fit-popup", enabled);
-    fitButton.setAttribute("aria-pressed", String(enabled));
-    fitButton.textContent = enabled ? "Full" : "Fit";
-    fitButton.title = enabled ? "Restore full popup" : "Fit controls inside a clipped popup";
+    fitButton.textContent = enabled ? "Full" : "Shrink";
+    fitButton.title = enabled ? "Back to the full-size popup" : "Popup cut off? Make it smaller";
     buttons.get(current?.id)?.scrollIntoView?.({ block: "nearest" });
   }
   fitButton?.addEventListener("click", () => {
@@ -102,8 +103,8 @@
     });
     if (!here.length) return;
     const heading = groupHeading("This page", "nav-group nav-here");
-    nav.prepend(heading, ...here.map((module) => buttons.get(module.id)));
-    for (const other of nav.querySelectorAll(".nav-group")) {
+    navList.prepend(heading, ...here.map((module) => buttons.get(module.id)));
+    for (const other of navList.querySelectorAll(".nav-group")) {
       const next = other.nextElementSibling;
       if (!next || next.classList.contains("nav-group")) other.remove();
     }

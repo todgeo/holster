@@ -93,7 +93,7 @@ API (`if (chrome.declarativeNetRequest?.updateDynamicRules)`) is fine.
   background file: `background/js-toggle-content-settings.js` or `background/js-toggle-dnr.js`,
   so no edition ships the other backend's API (this keeps `web-ext lint` free of the
   Chrome-only `contentSettings` warning).
-- `speedStrictKeys`: video shortcuts never fire while typing/composing or with Ctrl/Alt (Zen).
+- `speedStrictKeys`: video shortcuts never fire with Ctrl/Alt (Zen). No edition fires them while typing.
 
 ## Background
 
@@ -281,7 +281,7 @@ Invariants (`scripts/lib/invariants.mjs`, build fails on any):
 - Zen has no `service_worker`; Chrome/Safari have no `background.scripts`
 - no static content scripts (all are registered at runtime); every file of every content-table row
   and every file the manifest references exists
-- Holster' own JS/HTML/JSON contains no blocking dialogs, no `navigator.userAgent`, no
+- Holster's own JS/HTML/JSON contains no blocking dialogs, no `navigator.userAgent`, no
   extension URL scheme literals, no AI/ACRCloud hosts, no legacy platform detection
 
 Zips use fixed timestamps and sorted entries, so two builds of the same tree are

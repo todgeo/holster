@@ -5,14 +5,15 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
+const { JSDOM } = require("jsdom");
 const { readRoot, event, loadPopup, settle } = require("./helpers/extension.js");
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const NOW = 1_800_000_000_000;
 const MIN = 60 * 1000;
 
-function loadCleaner({ data = {}, tabs = [], alarm = null } = {}) {
-  const calls = { removed: [], discarded: [], writes: [], alarmsCreated: [], alarmsCleared: [] };
+function loadCleaner({ data = {}, tabs = [], alarm = null, draft = async () => false, afterCheck } = {}) {
+  const calls = { asked: [], removed: [], discarded: [], writes: [], alarmsCreated: [], alarmsCleared: [] };
   const chrome = {
     tabs: {
       query: async () => tabs,
@@ -20,6 +21,17 @@ function loadCleaner({ data = {}, tabs = [], alarm = null } = {}) {
       discard: async (id) => {
         calls.discarded.push(id);
         if (id === 666) throw new Error("cannot discard");
+      },
+    },
+    runtime: { onInstalled: event() },
+    scripting: {
+      executeScript: async ({ target, func }) => {
+        assert.equal(target.allFrames, true);
+        assert.equal(typeof func, "function");
+        calls.asked.push(target.tabId);
+        const result = await draft(target.tabId);
+        afterCheck?.(tabs);
+        return [{ frameId: 0, result: false }, { frameId: 3, result }];
       },
     },
     alarms: {
@@ -36,7 +48,7 @@ function loadCleaner({ data = {}, tabs = [], alarm = null } = {}) {
       },
     },
   };
-  const context = vm.createContext({ chrome, URL });
+  const context = vm.createContext({ chrome, URL, setTimeout: (fn) => setTimeout(fn, 5), clearTimeout });
   context.globalThis = context;
   vm.runInContext(readRoot("src/background/tab-cleaner.js"), context);
   return { chrome, calls, cleaner: context.HolsterTabCleaner, data };
@@ -91,9 +103,9 @@ test("discard mode skips tabs that are already discarded or not auto-discardable
 
 test("settings are validated with safe defaults", () => {
   const { cleaner } = loadCleaner();
-  assert.deepEqual(plain(cleaner.settingsFrom({})), settings());
+  assert.deepEqual(plain(cleaner.settingsFrom({})), settings({ enabled: false, timeoutMin: 30 }), "off until switched on");
   assert.deepEqual(plain(cleaner.settingsFrom({ enabled: false, timeoutMin: 0, exclusions: ["A.example", 3], tabcleaner_action: "discard" })),
-    settings({ enabled: false, exclusions: ["a.example"], action: "discard" }));
+    settings({ enabled: false, timeoutMin: 30, exclusions: ["a.example"], action: "discard" }));
   assert.equal(cleaner.settingsFrom({ timeoutMin: 99999 }).timeoutMin, 1440);
   assert.equal(cleaner.settingsFrom({ tabcleaner_action: "explode" }).action, "discard", "unknown values fall back to discarding");
   assert.equal(cleaner.settingsFrom({}).action, "discard", "discarding is the default");
@@ -119,10 +131,10 @@ test("close action logs http(s) tabs once in closed_tabs and removes them", asyn
   assert.equal("favIconUrl" in closed[0], false);
 });
 
-test("by default idle tabs are discarded, not closed, and nothing is logged", async () => {
+test("once on, idle tabs are discarded, not closed, and nothing is logged", async () => {
   const old = Date.now() - 30 * MIN;
   const tabs = [tab(1, { active: true }), tab(2, { lastAccessed: old }), tab(666, { lastAccessed: old }), tab(4, { lastAccessed: old, discarded: true })];
-  const { chrome, calls } = loadCleaner({ data: {}, tabs, alarm: { name: "tabCleanup" } });
+  const { chrome, calls } = loadCleaner({ data: { enabled: true, timeoutMin: 5 }, tabs, alarm: { name: "tabCleanup" } });
   await Promise.all(chrome.alarms.onAlarm.fire({ name: "tabCleanup" }));
   assert.deepEqual(calls.discarded, [2, 666]);
   assert.deepEqual(calls.removed, []);
@@ -139,10 +151,10 @@ test("disabled cleaner and foreign alarms do nothing", async () => {
 });
 
 test("the cleanup alarm is created only when missing, so worker restarts do not postpone it", async () => {
-  const missing = loadCleaner();
+  const missing = loadCleaner({ data: { enabled: true } });
   await settle();
   assert.deepEqual(plain(missing.calls.alarmsCreated), [["tabCleanup", { periodInMinutes: 1 }]]);
-  const existing = loadCleaner({ alarm: { name: "tabCleanup" } });
+  const existing = loadCleaner({ data: { enabled: true }, alarm: { name: "tabCleanup" } });
   await settle();
   assert.deepEqual(existing.calls.alarmsCreated, []);
   // Listener is registered synchronously at top level.
@@ -162,6 +174,110 @@ test("the cleanup alarm exists only while the cleaner is on", async () => {
   off.chrome.storage.onChanged.fire({ enabled: { oldValue: true, newValue: false } }, "local");
   await settle();
   assert.deepEqual(off.calls.alarmsCleared, ["tabCleanup", "tabCleanup"]);
+});
+
+test("a new installation leaves tabs alone", async () => {
+  const tabs = [tab(1, { active: true }), tab(2, { lastAccessed: Date.now() - 300 * MIN })];
+  const { chrome, calls } = loadCleaner({ tabs, alarm: { name: "tabCleanup" } });
+  await Promise.all(chrome.alarms.onAlarm.fire({ name: "tabCleanup" }));
+  await settle();
+  assert.deepEqual([calls.discarded, calls.removed, calls.alarmsCreated], [[], [], []]);
+});
+
+test("updating from before 2.5.0 keeps the cleaner as it was", async () => {
+  const update = async (data, details) => {
+    const loaded = loadCleaner({ data: { ...data } });
+    await Promise.all(loaded.chrome.runtime.onInstalled.fire(details));
+    return loaded.data;
+  };
+  const from = (previousVersion) => ({ reason: "update", previousVersion });
+  assert.deepEqual(plain(await update({}, from("2.4.0"))), { enabled: true, timeoutMin: 5 });
+  assert.deepEqual(plain(await update({ timeoutMin: 45 }, from("1.9.3"))), { enabled: true, timeoutMin: 45 });
+  assert.deepEqual(plain(await update({ enabled: false }, from("2.4.0"))), { enabled: false });
+  for (const details of [from("2.5.0"), from("2.10.0"), from("3.0.0"), { reason: "install" }, { reason: "chrome_update" }]) {
+    assert.deepEqual(plain(await update({}, details)), {}, JSON.stringify(details));
+  }
+});
+
+test("tabs with typed text, or that cannot be asked, are neither discarded nor closed", async () => {
+  const old = Date.now() - 300 * MIN;
+  const draft = async (id) => {
+    if (id === 2) return true;
+    if (id === 3) throw new Error("Cannot access contents of the page");
+    if (id === 4) return new Promise(() => {}); // never answers
+    if (id === 5) return undefined; // the check failed inside the page
+    return false;
+  };
+  for (const action of ["discard", "close"]) {
+    const tabs = [tab(1, { active: true }), ...[2, 3, 4, 5].map((id) => tab(id, { lastAccessed: old })),
+      tab(6, { lastAccessed: old, frozen: true }), tab(7, { lastAccessed: old, url: "chrome://settings/" }), tab(8, { lastAccessed: old })];
+    const { chrome, calls } = loadCleaner({ data: { enabled: true, tabcleaner_action: action }, tabs, alarm: { name: "tabCleanup" }, draft });
+    await Promise.all(chrome.alarms.onAlarm.fire({ name: "tabCleanup" }));
+    assert.deepEqual(action === "close" ? calls.removed : calls.discarded, [7, 8], action);
+    assert.deepEqual(calls.asked, [2, 3, 4, 5, 8], "frozen tabs and browser pages are not asked");
+  }
+});
+
+test("a tab the user returns to during the check is left alone", async () => {
+  const old = Date.now() - 300 * MIN;
+  const tabs = [tab(1, { active: true }), tab(2, { lastAccessed: old })];
+  const { chrome, calls } = loadCleaner({
+    data: { enabled: true }, tabs, alarm: { name: "tabCleanup" },
+    afterCheck: (list) => { list[0].active = false; list[1].active = true; },
+  });
+  await Promise.all(chrome.alarms.onAlarm.fire({ name: "tabCleanup" }));
+  assert.deepEqual(calls.discarded, []);
+});
+
+test("the page check finds text the user typed and ignores text the page set", () => {
+  const { cleaner } = loadCleaner();
+  const check = (html, act) => {
+    const { window } = new JSDOM(`<!doctype html><body>${html}</body>`, { runScripts: "outside-only" });
+    act?.(window.document);
+    const result = window.eval(`(${cleaner.pageHasDraft})()`);
+    window.close();
+    return result;
+  };
+  const type = (selector, value) => (document) => { document.querySelector(selector).value = value; };
+  assert.equal(check("<textarea>from the page</textarea><input value='x'><input type=hidden><p>text</p>"), false);
+  assert.equal(check("<textarea></textarea>", type("textarea", "draft")), true);
+  assert.equal(check("<input>", type("input", "name")), true);
+  assert.equal(check("<input>", (document) => {
+    const input = document.querySelector("input");
+    input.value = input.defaultValue = "typed"; // React keeps both in step
+    input.focus();
+  }), true, "a focused field counts even when the page synced its default");
+  assert.equal(check("<input type=search>", type("input", "query")), false, "a search is easy to repeat");
+  assert.equal(check("<input type=hidden>", type("input", "token")), false);
+  assert.equal(check("<div contenteditable>my comment</div>"), true);
+  assert.equal(check("<div contenteditable> </div><div contenteditable=false>text</div>"), false);
+  assert.equal(check("<x-editor></x-editor>", (document) => {
+    const root = document.querySelector("x-editor").attachShadow({ mode: "open" });
+    root.innerHTML = "<textarea></textarea>";
+    root.firstChild.value = "draft";
+  }), true, "fields inside web components count");
+});
+
+test("Tab Cleaner says when a site to exclude is not valid", async (t) => {
+  const popup = await loadPopup("chrome", { last_tab: "tabcleaner" });
+  t.after(() => popup.window.close());
+  await settle();
+  const { document } = popup;
+  assert.equal(document.getElementById("enabled").checked, false, "off by default");
+  assert.equal(document.getElementById("timeout").value, "30");
+  const input = document.getElementById("hostInput");
+  input.value = "not a site";
+  document.getElementById("addBtn").click();
+  await settle();
+  assert.match(document.getElementById("hostError").textContent, /example\.com/);
+  assert.equal(document.getElementById("hostError").hidden, false);
+  assert.equal("exclusions" in popup.data, false);
+  input.value = "https://Mail.example/inbox";
+  input.dispatchEvent(new popup.window.Event("input"));
+  assert.equal(document.getElementById("hostError").hidden, true);
+  document.getElementById("addBtn").click();
+  await settle();
+  assert.deepEqual([...popup.data.exclusions], ["mail.example"]);
 });
 
 test("Chrome popup saves the action and shows closed-tab icons through _favicon", async (t) => {

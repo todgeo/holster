@@ -1,6 +1,6 @@
 # Time Tracker licensing review
 
-Applies to the modified Time Tracker 4.6.1 included with Holster 2.4.0. The [pinned revision](https://github.com/sheepzh/time-tracker-4-browser/tree/2f400690b0eca1f3c60b3c6b3d4fad9e30929c4d) is the basis for this assessment.
+Applies to the modified Time Tracker 4.6.1 included with Holster since 2.3.0. The [pinned revision](https://github.com/sheepzh/time-tracker-4-browser/tree/2f400690b0eca1f3c60b3c6b3d4fad9e30929c4d) is the basis for this assessment.
 
 ## Evidence
 

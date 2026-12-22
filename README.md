@@ -17,7 +17,7 @@ See where your browsing time goes, clear distractions from YouTube, change playb
 
 ![Zen compact navigation with video speed preferences in dark mode](docs/screenshots/zen.png)
 
-![Safari popup showing the YouTube distractions Holster hides](docs/screenshots/safari.png)
+![Safari popup with a switch for each YouTube distraction Holster hides](docs/screenshots/safari.png)
 
 </details>
 
@@ -64,7 +64,7 @@ There is no iPhone or iPad edition.
 Track active browsing time, review daily and historical reports, manage sites and categories, set visit or time limits, and run Focus or Pomodoro sessions. The popup shows today's total, tracking state, and quick session controls; the full dashboard opens in a browser tab and is also the extension's options page. Tracker data is local and separate in each browser. Tracking ignores hidden tabs, unfocused browser windows, idle periods, and sleep gaps.
 
 ### 🚮 Tab Cleaner (Chrome)
-Discards (unloads but keeps) tabs you have not used for a configurable time (default: 5 minutes), based on the browser's own last-used time, so they stop using memory and CPU but stay in place and reload when you click them. It can close them instead. It never touches the active tab, pinned or audible tabs, private tabs, excluded hosts, or the last tab of a window. Closed tabs are listed under Recently Closed for one-click reopening; discarded tabs are not listed.
+Off until you switch it on. Discards (unloads but keeps) tabs you have not used for a configurable time (default: 30 minutes), based on the browser's own last-used time, so they stop using memory and CPU but stay in place and reload when you click them. It can close them instead. It never touches the active tab, pinned or audible tabs, private tabs, excluded hosts, or the last tab of a window. A page where you typed something, or that does not answer the check for it, also stays open. Closed tabs are listed under Recently Closed for one-click reopening; discarded tabs are not listed.
 
 ### 🍪 Cookie Editor
 View, edit, add, delete and export the cookies of the current site. Expand a cookie for domain, path, SameSite and its flags. Edits are written before the old cookie is removed, so a failed edit never loses a cookie. Partitioned (CHIPS) cookies, Firefox and Zen containers (shown as "Container N") and Firefox first-party isolation are handled. Deleting all cookies and exporting ask for confirmation first, because exports can contain sign-in tokens. On Chrome and Safari the cookie permission is requested the first time you open the page, so Holster holds no cookie access until you use the editor.
@@ -82,24 +82,24 @@ X Dim (Chrome): a custom dim theme for X/Twitter with seven palettes or a custom
 Turn JavaScript off for the current site; the page reloads. Chrome uses the browser's per-site JavaScript setting and asks for permission to change it the first time you use the switch. Safari, Firefox and Zen block scripts with a `Content-Security-Policy: script-src 'none'` response header rule, so `<noscript>` content does not appear there; if the browser refuses such rules, the page says so.
 
 ### 🚫 GDPR Cookie Consent
-Clicks the reject button of recognized consent frameworks (OneTrust, Cookiebot, Didomi, Quantcast and many more). It never clicks "accept". On Chrome and Safari it can also click a known close control, or hide a banner that matches its stylesheet after five seconds (checked once more at 15 seconds for late banners). **Reject only** disables both fallback actions. The Firefox edition always runs in reject-only mode.
+Clicks the reject button of recognized consent frameworks (OneTrust, Cookiebot, Didomi, Quantcast and others). It works on banners that are part of the page; one inside an embedded frame stays as it is. It never clicks "accept". On Chrome and Safari it can also click a known close control, or hide a banner that matches its stylesheet after five seconds (checked once more at 15 seconds for late banners). **Reject only** disables both fallback actions. The Firefox edition always runs in reject-only mode.
 
 ### 🎨 Live CSS Editor
 Custom CSS per site, saved and applied while you type. Holster first tries the browser's extension stylesheet API. If it is unavailable, a page style element is used where the site permits it.
 
 ### 📺 YouTube Unhook
-Removes YouTube distractions: the homepage opens Subscriptions, no sidebar suggestions, no end screen overlays, no Shorts. On recorded streams the chat replay is closed so it does not open in fullscreen; open it again and it stays open for that video. Live chat on live streams is left alone. In fullscreen, scrolling moves down to the title, description and comments instead of YouTube's suggestions grid.
+Hides YouTube distractions, each with its own switch: the homepage feed (Home opens Subscriptions), suggested videos beside the player, end screens and Shorts. On recorded streams the chat replay is closed with the suggested videos; open it again and it stays open for that video. Live chat on live streams stays. With end screens hidden, scrolling in fullscreen moves down to the title, description and comments instead of YouTube's suggestions grid.
 
 ### ⏩ Video Speed Controller
 One badge per frame follows the selected player, including after dragging. Fullscreen players and video dialogs take priority over the feed behind them.
 
-HTML5 video speed controls with an on-video overlay and keyboard shortcuts: speed up, slow down, rewind, advance, reset, preferred speeds, markers, remembered speed, per-site defaults or disables, and custom overlay CSS. On Firefox and Zen, shortcuts never fire while you type or with Ctrl/Alt/Command.
+HTML5 video speed controls with an on-video overlay and keyboard shortcuts: speed up, slow down, rewind, advance, reset, preferred speeds, markers, remembered speed, per-site defaults or disables, and custom overlay CSS. Shortcuts never fire while you type. On Firefox and Zen they also never fire with Ctrl/Alt/Command.
 
 ### 🖼 Picture-in-Picture (Chrome)
 Pop the main video of the current tab into a floating window.
 
 ### {} JSON Formatter (Chrome, Safari)
-Formats pure JSON pages with syntax highlighting and collapsible sections; Raw restores the original. Never triggers on HTML pages.
+Formats pure JSON pages with syntax highlighting and collapsible sections, in light or dark. Numbers and repeated keys are shown exactly as the page sent them. Raw restores the original. Never triggers on HTML pages.
 
 ### ⚙️ Tools
 - **Pause page tools here**: turns every page tool off for the current site, immediately and without a reload (Time & Focus keeps tracking).
@@ -111,7 +111,7 @@ Page tools are only injected into pages where they are switched on.
 
 ## Install
 
-Build locally using the instructions below or use the matching archive from GitHub Releases when available. Choose the asset named for your browser. GitHub's automatic source download requires a build. **The current candidate is unsigned.**
+Build locally using the instructions below or download the archive named for your browser from [GitHub Releases](https://github.com/todgeo/holster/releases/latest). GitHub's automatic source download requires a build. **The downloads are unsigned**, so each browser needs the steps below.
 
 ### Chrome
 
