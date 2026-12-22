@@ -136,7 +136,7 @@ test("the rail groups pages by the feature table and marks tools that are on", a
   const popup = await open(t, "chrome", { xdim_enabled: true }, { tabs: [{ id: 7, url: "https://x.com/home" }] });
   await settle(); await settle();
   const headings = [...popup.document.querySelectorAll("#nav .nav-group")].map((node) => node.textContent);
-  assert.deepEqual(headings, Object.values(POPUP_GROUPS));
+  assert.deepEqual(headings, ["This page", ...Object.values(POPUP_GROUPS)], "x.com puts its tools under This page");
   const dotted = [...popup.document.querySelectorAll("#nav button")]
     .filter((button) => button.querySelector(".nav-dot")).map((button) => button.dataset.page);
   // Site tools only show on their site; the YouTube one does not show on x.com.
@@ -187,4 +187,65 @@ test("Fit keeps the current panel and persists until Full restores the layout", 
   await click(restored, "#fitPopup");
   assert.equal(restored.data.popup_fit, false);
   assert.ok(!restored.document.body.classList.contains("fit-popup"));
+});
+
+// The rail as a list: "#Heading" for a group heading, the page id for a row.
+const rail = (popup) => [...popup.document.querySelectorAll("#nav > *")]
+  .map((node) => (node.classList.contains("nav-group") ? `#${node.textContent}` : node.dataset.page));
+
+test("tools made for the active site move to a This page group at the top", async (t) => {
+  const cases = [
+    ["chrome", "https://www.youtube.com/watch?v=1", ["unhook"], ["xdim", "xunhook", "xreply"]],
+    ["chrome", "https://x.com/home", ["xdim", "xunhook", "xreply"], ["unhook"]],
+    ["chrome", "https://mobile.twitter.com/i", ["xdim", "xunhook", "xreply"], ["unhook"]],
+    ["safari", "https://m.youtube.com/", ["unhook"], ["xunhook"]],
+    ["zen", "https://x.com/home", ["xunhook"], ["unhook"]],
+  ];
+  for (const [target, url, here, sites] of cases) {
+    const popup = await open(t, target, { last_tab: "speed" }, { tabs: [{ id: 7, url }] });
+    await settle(); await settle();
+    const items = rail(popup);
+    const label = `${target} ${url}`;
+    assert.deepEqual(items.slice(0, here.length + 2), ["#This page", ...here, "#Everyday"], label);
+    const start = items.indexOf("#Sites");
+    assert.deepEqual(items.slice(start + 1, start + 1 + sites.length), sites, label);
+    const rows = items.filter((item) => !item.startsWith("#"));
+    assert.equal(rows.length, new Set(rows).size, `${label}: every tool appears once`);
+    assert.equal(popup.document.querySelector(".page.active").id, "page-speed", `${label}: the last panel stays open`);
+    assert.equal(popup.document.querySelector(".nav-here").getAttribute("role"), "presentation", label);
+  }
+});
+
+test("sites without their own tools and non-web pages keep the rail as built", async (t) => {
+  const { POPUP_GROUPS } = await features();
+  for (const url of ["https://example.com/", "chrome://extensions/", "https://notyoutube.com/", "https://youtube.com.evil.example/"]) {
+    const popup = await open(t, "chrome", {}, { tabs: [{ id: 7, url }] });
+    await settle(); await settle();
+    const headings = rail(popup).filter((item) => item?.startsWith("#")).map((item) => item.slice(1));
+    assert.deepEqual(headings, Object.values(POPUP_GROUPS), url);
+    assert.equal(popup.document.querySelector(".nav-here"), null, url);
+  }
+});
+
+test("a group left without rows loses its heading", async (t) => {
+  // Put YouTube Unhook under Everyday before the rail is built, so every tool left
+  // in Sites is an X tool and x.com empties that group.
+  const { JSDOM } = require("jsdom");
+  const { chromeMock, readDist, runScripts } = require("./helpers/extension.js");
+  const dom = new JSDOM(readDist("chrome", "popup.html"), { runScripts: "outside-only", url: "https://extension.test/popup.html" });
+  t.after(() => dom.window.close());
+  dom.window.chrome = chromeMock({}, { tabs: [{ id: 7, url: "https://x.com/home" }] }).chrome;
+  const scripts = [...dom.window.document.querySelectorAll("script[src]")].map((script) => script.getAttribute("src"));
+  runScripts(dom, "chrome", scripts.filter((src) => src !== "popup/boot.js"));
+  const unhook = dom.window.document.getElementById("page-unhook");
+  unhook.dataset.group = "everyday";
+  dom.window.document.getElementById("page-focus").after(unhook);
+  runScripts(dom, "chrome", ["popup/boot.js"]);
+  await settle(); await settle();
+  const items = rail({ document: dom.window.document });
+  assert.deepEqual(items.slice(0, 5), ["#This page", "xdim", "xunhook", "xreply", "#Everyday"]);
+  assert.equal(items.includes("#Sites"), false);
+  for (let index = 0; index < items.length; index++) {
+    if (items[index]?.startsWith("#")) assert.ok(items[index + 1] && !items[index + 1].startsWith("#"), `${items[index]} has rows`);
+  }
 });

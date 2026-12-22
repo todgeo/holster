@@ -2,6 +2,9 @@
 
 // X Reply: auto-selects a tighter reply audience on new posts.
 (() => {
+  // The site this tool is made for (X / Twitter); also places it under "This page".
+  const onX = (host) => /(^|\.)(x|twitter)\.com$/.test(host);
+
   const { saveLocal } = HolsterPopup;
 
   const xreplyToggle = document.getElementById("xreplyToggle");
@@ -19,7 +22,7 @@
 
   function updateXReplyUI(on) {
     HolsterPopup.siteStatus(xreplyStatus, {
-      on, ctx, appliesHere: /(^|\.)(x|twitter)\.com$/.test(ctx.host),
+      on, ctx, appliesHere: onX(ctx.host),
       acting: "Choosing a tighter audience for new posts", elsewhere: "On. Works on x.com.", off: "Off. The audience picker is left alone.",
     });
     document.getElementById("page-xreply").classList.toggle("page-off", !on);
@@ -34,6 +37,7 @@
   HolsterPopup.register({
     privateWrites: true,
     id: "xreply", label: "X Reply", icon: "reply", load: loadXReply,
-    state: ({ data, host, paused }) => !paused && /(^|\.)(x|twitter)\.com$/.test(host) && data.xreply_enabled === true,
+    site: onX,
+    state: ({ data, host, paused }) => !paused && onX(host) && data.xreply_enabled === true,
   });
 })();

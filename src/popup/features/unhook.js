@@ -2,6 +2,9 @@
 
 // YouTube Unhook: hides YouTube recommendations and Shorts.
 (() => {
+  // The site this tool is made for (YouTube pages); also places it under "This page".
+  const onYouTube = (host) => /(^|\.)youtube\.com$/.test(host);
+
   const { saveLocal } = HolsterPopup;
 
   const unhookToggle = document.getElementById("unhookToggle");
@@ -19,7 +22,7 @@
 
   function updateUnhookUI(on) {
     HolsterPopup.siteStatus(unhookStatus, {
-      on, ctx, appliesHere: /(^|\.)youtube\.com$/.test(ctx.host),
+      on, ctx, appliesHere: onYouTube(ctx.host),
       acting: "Hiding recommendations and Shorts on YouTube", elsewhere: "On. Works on YouTube pages.", off: "Off. YouTube shows everything.",
     });
     document.getElementById("page-unhook").classList.toggle("page-off", !on);
@@ -34,6 +37,7 @@
   HolsterPopup.register({
     privateWrites: true,
     id: "unhook", label: "YouTube Unhook", icon: "monitor-play", load: loadUnhook,
-    state: ({ data, host, paused }) => !paused && /(^|\.)youtube\.com$/.test(host) && data.unhook_enabled !== false,
+    site: onYouTube,
+    state: ({ data, host, paused }) => !paused && onYouTube(host) && data.unhook_enabled !== false,
   });
 })();

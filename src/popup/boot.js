@@ -1,7 +1,8 @@
 "use strict";
 
 // Runs after every feature module: builds the navigation rail from the
-// registry (grouped by each page's data-group, set by the build), keeps the
+// registry (grouped by each page's data-group, set by the build), moves the
+// tools made for the active site to a "This page" group at the top, keeps the
 // "on here" dots current, restores the last open page and shows
 // edition-specific notices.
 (() => {
@@ -11,17 +12,21 @@
   const buttons = new Map();
   let current = null;
 
+  function groupHeading(label, className = "nav-group") {
+    const heading = document.createElement("div");
+    heading.className = className;
+    heading.setAttribute("role", "presentation");
+    heading.textContent = label;
+    return heading;
+  }
+
   let group = null;
   for (const module of modules) {
     const page = document.getElementById(`page-${module.id}`);
     const pageGroup = page.dataset.group || "";
     if (pageGroup !== group) {
       group = pageGroup;
-      const heading = document.createElement("div");
-      heading.className = pageGroup === "tools" ? "nav-group nav-end" : "nav-group";
-      heading.setAttribute("role", "presentation");
-      heading.textContent = page.dataset.groupLabel || "";
-      nav.append(heading);
+      nav.append(groupHeading(page.dataset.groupLabel || "", pageGroup === "tools" ? "nav-group nav-end" : "nav-group"));
     }
     const button = document.createElement("button");
     button.type = "button";
@@ -76,6 +81,29 @@
     fitPopup(enabled);
     saveLocal({ popup_fit: enabled });
   });
+
+  // Tools made for the active site move, in rail order, to a "This page"
+  // group at the top; a group left without rows loses its heading. Other
+  // sites and non-web pages keep the rail as built.
+  function placeSiteTools(host) {
+    const here = modules.filter((module) => {
+      try {
+        return !!host && module.site?.(host) === true;
+      } catch (error) {
+        globalThis.HolsterDiagnostics?.record(`popup:${module.id}:site`, error);
+        return false;
+      }
+    });
+    if (!here.length) return;
+    const heading = groupHeading("This page", "nav-group nav-here");
+    nav.prepend(heading, ...here.map((module) => buttons.get(module.id)));
+    for (const other of nav.querySelectorAll(".nav-group")) {
+      const next = other.nextElementSibling;
+      if (!next || next.classList.contains("nav-group")) other.remove();
+    }
+    buttons.get(current?.id)?.scrollIntoView?.({ block: "nearest" });
+  }
+  activeHost().then(placeSiteTools, () => {});
 
   chrome.storage.local.get(["last_tab", "popup_fit"], (data) => {
     fitPopup(data.popup_fit === true);

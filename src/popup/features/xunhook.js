@@ -2,6 +2,9 @@
 
 // X Unhook: hides X / Twitter distractions.
 (() => {
+  // The site this tool is made for (X / Twitter); also places it under "This page".
+  const onX = (host) => /(^|\.)(x|twitter)\.com$/.test(host);
+
   const { saveLocal } = HolsterPopup;
 
   const xunhookToggle = document.getElementById("xunhookToggle");
@@ -19,7 +22,7 @@
 
   function updateXUnhookUI(on) {
     HolsterPopup.siteStatus(xunhookStatus, {
-      on, ctx, appliesHere: /(^|\.)(x|twitter)\.com$/.test(ctx.host),
+      on, ctx, appliesHere: onX(ctx.host),
       acting: "Hiding Explore and the sidebar panels", elsewhere: "On. Works on x.com.", off: "Off. X shows everything.",
     });
     document.getElementById("page-xunhook").classList.toggle("page-off", !on);
@@ -34,6 +37,7 @@
   HolsterPopup.register({
     privateWrites: true,
     id: "xunhook", label: "X Unhook", icon: "eye-off", load: loadXUnhook,
-    state: ({ data, host, paused }) => !paused && /(^|\.)(x|twitter)\.com$/.test(host) && data.xunhook_enabled !== false,
+    site: onX,
+    state: ({ data, host, paused }) => !paused && onX(host) && data.xunhook_enabled !== false,
   });
 })();

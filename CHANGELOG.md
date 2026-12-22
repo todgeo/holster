@@ -6,6 +6,8 @@
 - Fix View Image re-adding its button five times a second while a Google Images preview was open.
 - Load the Time & Focus page script only while tracking is on, a limit rule is enabled or a focus
   session is running, instead of on every page.
+- On YouTube and X, the popup lists the tools made for the site under This page at the top of the
+  navigation.
 
 ## 2.3.1 (2026-12-21)
 

@@ -3,6 +3,9 @@
 // X Dim: custom dim theme for X / Twitter. Writes storage only; content/xdim.js
 // applies enable/disable, theme and hue live.
 (() => {
+  // The site this tool is made for (X / Twitter); also places it under "This page".
+  const onX = (host) => /(^|\.)(x|twitter)\.com$/.test(host);
+
   const { saveLocal } = HolsterPopup;
 
   const xdimToggle = document.getElementById("xdimToggle");
@@ -47,7 +50,7 @@
   function updateXDimStatus(on) {
     const name = xdimTheme === "custom" ? `Custom ${xdimCustomHue}°` : xdimTheme[0].toUpperCase() + xdimTheme.slice(1);
     HolsterPopup.siteStatus(xdimStatus, {
-      on, ctx, appliesHere: /(^|\.)(x|twitter)\.com$/.test(ctx.host),
+      on, ctx, appliesHere: onX(ctx.host),
       acting: `${name} theme on X`, elsewhere: `${name} theme. Works on x.com.`, off: "Off. X uses its own theme.",
     });
   }
@@ -106,6 +109,7 @@
   HolsterPopup.register({
     privateWrites: true,
     id: "xdim", label: "X Dim", icon: "sun-moon", load: loadXDim,
-    state: ({ data, host, paused }) => !paused && /(^|\.)(x|twitter)\.com$/.test(host) && data.xdim_enabled === true,
+    site: onX,
+    state: ({ data, host, paused }) => !paused && onX(host) && data.xdim_enabled === true,
   });
 })();

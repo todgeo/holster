@@ -155,7 +155,10 @@ with `--on-accent` in both themes); recheck if you change any value.
     that come from `popup.group` in the feature table: *Everyday* (Time & Focus, Tab
     Cleaner, Dark Mode, Cookie Consent, JavaScript), *Sites* (YouTube Unhook, X Dim,
     X Unhook, X Reply), *Developer* (Cookies, Redirects, Live CSS, JSON Formatter), *Video*
-    (Video Speed, Picture-in-Picture), then Tools last. Active row: `--accent-soft` bg,
+    (Video Speed, Picture-in-Picture), then Tools last. On a site that has tools made for
+    it (YouTube, X), those rows move to a *This page* group at the top, in rail order; a
+    group left without rows drops its heading, and every other page keeps the rail as
+    built. The popup still opens on the last panel used. Active row: `--accent-soft` bg,
     `--accent` icon and text. A 6px `--success` dot when the tool is on and acts on the
     current page (site tools only on their sites; nothing while the site is paused); Tools
     gets a `--warning` dot when page tools are paused here. The rail scrolls on its own

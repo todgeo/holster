@@ -19,6 +19,8 @@
    *                            no dot. data = all of storage.local; host =
    *                            activeHost(); paused = page tools are paused on host;
    *                            isPrivate = private Chrome window.
+   *   site(host)               true when the tool is made for `host` (YouTube Unhook on
+   *                            youtube.com); the rail then lists it under "This page".
    *   privateWrites            true when the page edits Holster settings, so it is
    *                            made read-only (inert) in a private window.
    */
