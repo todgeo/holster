@@ -2,7 +2,8 @@
 
 // Preview-only chrome.* stand-in for viewing popup.html in a normal browser tab
 // (npm run preview). Never shipped: the build does not copy scripts/.
-// Query parameters: ?url=<active tab URL>  &private=1  &empty=1 (fresh install)
+// Query parameters: ?url=<active tab URL>  &private=1  &empty=1 (fresh install;
+//   opens on the Welcome panel unless &page= names another)
 //   &ungranted=1 (Chrome's optional cookies/webRequest/contentSettings not granted yet)
 (() => {
   const params = new URLSearchParams(location.search);
@@ -30,6 +31,7 @@
     xdim_theme: "jade",
   };
   if (params.get("page")) local.last_tab = params.get("page");
+  else if (empty) local.first_run_pending = true;
   for (const key of Object.keys(local)) if (local[key] === undefined) delete local[key];
 
   const cookies = [

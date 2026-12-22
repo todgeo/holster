@@ -249,3 +249,67 @@ test("a group left without rows loses its heading", async (t) => {
     if (items[index]?.startsWith("#")) assert.ok(items[index + 1] && !items[index + 1].startsWith("#"), `${items[index]} has rows`);
   }
 });
+
+test("a new installation opens on the Welcome panel with the edition's default-on tools", async (t) => {
+  const expected = {
+    chrome: ["welcomeFocus", "welcomeTabcleaner", "welcomeNocookie", "welcomeUnhook", "welcomeXunhook", "welcomeSpeed", "welcomeJsonformat"],
+    safari: ["welcomeFocus", "welcomeNocookie", "welcomeUnhook", "welcomeXunhook", "welcomeSpeed", "welcomeJsonformat"],
+    zen: ["welcomeFocus", "welcomeNocookie", "welcomeUnhook", "welcomeXunhook", "welcomeSpeed"],
+  };
+  for (const target of TARGETS) {
+    const popup = await open(t, target, { first_run_pending: true, last_tab: "speed" });
+    await settle(); await settle();
+    const { document } = popup;
+    assert.equal(document.querySelector(".page.active").id, "page-welcome", target);
+    assert.equal(document.querySelectorAll(".page.active").length, 1, target);
+    assert.equal(document.querySelector("#nav button.active"), null, `${target}: no rail row is current`);
+    const inputs = [...document.querySelectorAll("#page-welcome input[data-key]")];
+    assert.deepEqual(inputs.map((input) => input.id), expected[target], target);
+    assert.ok(inputs.every((input) => input.checked), `${target}: every listed tool starts on`);
+    assert.ok(document.getElementById("welcomeDone"), target);
+    assert.equal(popup.data.first_run_pending, true, `${target}: still pending until Done or a tool`);
+  }
+});
+
+test("Welcome switches write each tool's own setting and Done opens Time & Focus", async (t) => {
+  const popup = await open(t, "chrome", { first_run_pending: true, nocookie_enabled: false });
+  await settle(); await settle();
+  const { document } = popup;
+  assert.equal(document.getElementById("welcomeNocookie").checked, false, "reflects a stored setting");
+  for (const [id, key, value] of [["welcomeFocus", "__holster_tt4b_paused", true], ["welcomeTabcleaner", "enabled", false],
+    ["welcomeNocookie", "nocookie_enabled", true], ["welcomeSpeed", "vsc_enabled", false]]) {
+    document.getElementById(id).click();
+    await settle();
+    assert.equal(popup.data[key], value, id);
+  }
+  await click(popup, "#welcomeDone");
+  assert.equal(document.querySelector(".page.active").id, "page-focus");
+  assert.equal("first_run_pending" in popup.data, false);
+  assert.equal(popup.data.last_tab, "focus");
+  assert.equal(document.getElementById("trackerPaused").checked, false, "Time & Focus shows the switch set on Welcome");
+});
+
+test("opening a tool ends the Welcome panel; closing the popup does not", async (t) => {
+  const closed = await open(t, "zen", { first_run_pending: true });
+  await settle();
+  assert.equal(closed.document.querySelector(".page.active").id, "page-welcome");
+  closed.window.dispatchEvent(new closed.window.Event("pagehide"));
+  await settle();
+  assert.equal(closed.data.first_run_pending, true);
+
+  const popup = await open(t, "zen", { first_run_pending: true });
+  await settle();
+  await click(popup, '#nav button[data-page="cookies"]');
+  assert.equal(popup.document.querySelector(".page.active").id, "page-cookies");
+  assert.equal("first_run_pending" in popup.data, false);
+});
+
+test("private windows and existing installations skip the Welcome panel", async (t) => {
+  const privateWindow = await open(t, "chrome", { first_run_pending: true, last_tab: "speed" }, { incognito: true });
+  await settle(); await settle();
+  assert.equal(privateWindow.document.querySelector(".page.active").id, "page-speed");
+  assert.equal(privateWindow.data.first_run_pending, true, "left for a normal window");
+  const existing = await open(t, "safari", { last_tab: "speed" });
+  await settle();
+  assert.equal(existing.document.querySelector(".page.active").id, "page-speed");
+});

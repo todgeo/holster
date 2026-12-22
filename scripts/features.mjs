@@ -58,6 +58,7 @@ export const CORE_BACKGROUND = Object.freeze([
   "time-tracker/background.js",
   "background/content-table.js",
   "background/purge.js",
+  "background/first-run.js",
   "background/messages.js",
 ]);
 
@@ -68,7 +69,7 @@ export const LATE_BACKGROUND = Object.freeze(["background/content-registry.js"])
 export const POPUP_HEAD_SCRIPTS = Object.freeze([
   "engine.js", "shared/diagnostics.js", "shared/settings-schema.js", "popup/core.js",
 ]);
-export const POPUP_TAIL_SCRIPTS = Object.freeze(["popup/boot.js"]);
+export const POPUP_TAIL_SCRIPTS = Object.freeze(["popup/welcome.js", "popup/boot.js"]);
 
 // Every feature content script is preceded by these two files.
 const CONTENT_PRELUDE = ["engine.js", "content/common.js"];

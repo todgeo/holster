@@ -179,6 +179,10 @@ with `--on-accent` in both themes); recheck if you change any value.
   scoped stylesheet (page CSS cannot see the popup's variables).
 - **Switch meaning:** a page's master switch is on when the tool is acting (JavaScript's
   switch is "Block JavaScript on this site"). The header icon turns `--accent` only then.
+- **Welcome (new installations):** the popup's first panel lists the tools that are on by
+  default (only those the edition has), each with the same switch as its own page, plus a
+  bottom toolbar with **Done** (opens Time & Focus). No rail row is current while it shows;
+  opening any tool or Done ends it, closing the popup does not. Never in private windows.
 - **Private windows:** pages that only edit Holster settings declare `privateWrites` and
   become read-only (`inert`; controls fade, labels stay readable) under the private-window
   banner, which is a full-width notice row ("Private window. Settings are read-only here…").
@@ -196,7 +200,7 @@ The popup cannot be viewed at 375px / 1440px — its size is fixed. Check instea
    `http://localhost:4310/popup.html` in a 600×500 viewport (Zen: 440×500).
 2. Every panel you touched in light **and** dark theme, with sample sites
    (`?url=https://www.youtube.com/…`, `?url=https://x.com/home`), a fresh install
-   (`?empty=1`), a page without a web host (`?url=chrome://extensions/`) and a private
+   (`?empty=1`, which opens on the Welcome panel), a page without a web host (`?url=chrome://extensions/`) and a private
    window (`?private=1`). `?page=<id>` opens a panel directly.
 3. Keyboard only: tab through the nav and the panel; focus ring visible on everything.
 4. Before release, load `dist/<edition>-extension` in the real browser once: the preview

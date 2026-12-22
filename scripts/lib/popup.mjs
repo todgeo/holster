@@ -6,7 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
-import { POPUP_GROUPS, POPUP_HEAD_SCRIPTS, POPUP_TAIL_SCRIPTS, TARGETS } from "../features.mjs";
+import { FEATURES, POPUP_GROUPS, POPUP_HEAD_SCRIPTS, POPUP_TAIL_SCRIPTS, TARGETS } from "../features.mjs";
 
 export function popupScripts(features) {
   return [
@@ -58,6 +58,13 @@ export async function assemblePopup({ srcDir, target, features }) {
   }
   pages.append("\n  ");
   applyTargets(document, target);
+  // Shell markup tied to one feature (the Welcome rows) stays only where it is included.
+  const included = new Set(features.map((feature) => feature.id));
+  for (const element of document.querySelectorAll("[data-feature]")) {
+    const id = element.getAttribute("data-feature");
+    if (!FEATURES.some((feature) => feature.id === id)) throw new Error(`Unknown data-feature value: ${id}`);
+    if (!included.has(id)) element.remove();
+  }
 
   for (const src of popupScripts(features)) {
     const script = document.createElement("script");

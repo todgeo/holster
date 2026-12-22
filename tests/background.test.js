@@ -75,7 +75,7 @@ test("Safari background does not touch APIs of features it does not include", ()
   const chrome = { runtime: runtime(), ...baseApis(), tabs: { query: async () => [] } };
   loadBackground("safari", chrome);
   assert.equal(chrome.runtime.onMessage.listeners.length, 1);
-  assert.equal(chrome.runtime.onInstalled.listeners.length, 1);
+  assert.equal(chrome.runtime.onInstalled.listeners.length, 2, "purge and first run");
 });
 
 test("the message router only answers Holster' own pages", async () => {
@@ -121,7 +121,7 @@ test("Chrome JavaScript toggle uses contentSettings for both schemes", async () 
   assert.equal(invalid.ok, false);
 });
 
-test("install/update purges every deleted-feature key and writes no defaults", async () => {
+test("install/update purges every deleted-feature key, writes no defaults and marks only a new install", async () => {
   const PURGED = ["ai_provider", "ai_length", "ai_model_openai", "ai_model_anthropic", "ai_model_xai",
     "ai_key_openai", "ai_key_anthropic", "ai_key_xai", "acr_host", "acr_key", "acr_secret", "music_history"];
   for (const target of ["chrome", "safari", "zen"]) {
@@ -151,8 +151,12 @@ test("install/update purges every deleted-feature key and writes no defaults", a
     for (const area of ["local", "session"]) {
       assert.deepEqual([...removed[area]].sort(), [...PURGED].sort(), `${target} ${area}`);
     }
-    // Readers apply their own defaults; nothing is written at install time.
+    // Readers apply their own defaults; an update writes nothing.
     assert.deepEqual(written, [], target);
+    // A new installation only marks its Welcome panel.
+    chrome.runtime.onInstalled.fire({ reason: "install" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(JSON.parse(JSON.stringify(written)), [{ first_run_pending: true }], target);
   }
 });
 

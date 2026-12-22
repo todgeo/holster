@@ -192,6 +192,7 @@
     }
     /* Header icon is quiet; it takes the accent only while the page's switch is on. */
     .page-head > .icon { color: var(--text-muted); }
+    .page-head > .welcome-mark { color: var(--accent); }
     .page-head:has(.switch input:checked) > .icon { color: var(--accent); }
     .page-head-text { flex: 1; min-width: 0; }
     .page-title { font-size: var(--fs-lg); line-height: 20px; font-weight: 600; }
@@ -697,8 +698,77 @@
   </aside>
   <main class="main">
     <div class="zen-status" id="permissionStatus" role="status" data-targets="zen"></div>
-    <!-- The build inserts popup/panels/<id>.html here, in feature order. -->
-    <div class="pages" id="pages"></div>
+    <!-- The build inserts popup/panels/<id>.html here, in feature order, after the
+         Welcome panel (popup/welcome.js); rows for features an edition lacks are removed. -->
+    <div class="pages" id="pages">
+    <div class="page" id="page-welcome">
+      <header class="page-head">
+        <svg class="icon icon-lg welcome-mark" aria-hidden="true"><use href="#i-holster"/></svg>
+        <div class="page-head-text">
+          <h1 class="page-title">Welcome to Holster</h1>
+          <p class="page-sub">These tools are on. Switch off any you don’t want.</p>
+        </div>
+      </header>
+      <div class="page-body">
+        <div class="card">
+          <div class="row" data-feature="focus">
+            <div class="row-text">
+              <label for="welcomeFocus">Time &amp; Focus</label>
+              <p class="help">Records time per site. It stays in this browser.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="welcomeFocus" data-key="__holster_tt4b_paused" checked><span class="slider"></span></label>
+          </div>
+          <div class="row" data-feature="tabcleaner">
+            <div class="row-text">
+              <label for="welcomeTabcleaner">Tab Cleaner</label>
+              <p class="help">Unloads tabs you haven’t used for 5 minutes. They reload when you click them.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="welcomeTabcleaner" data-key="enabled" checked><span class="slider"></span></label>
+          </div>
+          <div class="row" data-feature="nocookie">
+            <div class="row-text">
+              <label for="welcomeNocookie">Cookie Consent</label>
+              <p class="help">Rejects cookie banners where it can.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="welcomeNocookie" data-key="nocookie_enabled" checked><span class="slider"></span></label>
+          </div>
+          <div class="row" data-feature="unhook">
+            <div class="row-text">
+              <label for="welcomeUnhook">YouTube Unhook</label>
+              <p class="help">Hides recommendations and Shorts on YouTube.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="welcomeUnhook" data-key="unhook_enabled" checked><span class="slider"></span></label>
+          </div>
+          <div class="row" data-feature="xunhook">
+            <div class="row-text">
+              <label for="welcomeXunhook">X Unhook</label>
+              <p class="help">Hides Explore and trends on X.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="welcomeXunhook" data-key="xunhook_enabled" checked><span class="slider"></span></label>
+          </div>
+          <div class="row" data-feature="speed">
+            <div class="row-text">
+              <label for="welcomeSpeed">Video Speed</label>
+              <p class="help">Speed badge and keyboard shortcuts on videos.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="welcomeSpeed" data-key="vsc_enabled" checked><span class="slider"></span></label>
+          </div>
+          <div class="row" data-feature="jsonformat">
+            <div class="row-text">
+              <label for="welcomeJsonformat">JSON Formatter</label>
+              <p class="help">Formats pages that are raw JSON.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="welcomeJsonformat" data-key="jsonformat_enabled" checked><span class="slider"></span></label>
+          </div>
+        </div>
+        <p class="note">Each tool has its own page in the list on the left. Nothing leaves your browser.</p>
+      </div>
+      <div class="toolbar">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-primary btn-sm" id="welcomeDone">Done</button>
+      </div>
+    </div>
+    </div>
   </main>
   <div id="modals"></div>
 </body>

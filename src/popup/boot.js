@@ -3,14 +3,15 @@
 // Runs after every feature module: builds the navigation rail from the
 // registry (grouped by each page's data-group, set by the build), moves the
 // tools made for the active site to a "This page" group at the top, keeps the
-// "on here" dots current, restores the last open page and shows
-// edition-specific notices.
+// "on here" dots current, opens a new installation on the Welcome panel and
+// otherwise restores the last open page, and shows edition-specific notices.
 (() => {
   const { registered, privatePopup, saveLocal, activeHost, icon } = HolsterPopup;
   const modules = registered();
   const nav = document.getElementById("nav");
   const buttons = new Map();
   let current = null;
+  let welcomeOpen = false;
 
   function groupHeading(label, className = "nav-group") {
     const heading = document.createElement("div");
@@ -46,6 +47,11 @@
   function show(id, userInitiated) {
     const module = modules.find((item) => item.id === id);
     if (!module) return false;
+    // Opening any tool from the Welcome panel counts as having seen it.
+    if (welcomeOpen) {
+      welcomeOpen = false;
+      void HolsterWelcome.finish();
+    }
     if (current && current !== module) current.onLeave?.();
     current = module;
     for (const [pageId, button] of buttons) {
@@ -105,9 +111,21 @@
   }
   activeHost().then(placeSiteTools, () => {});
 
-  chrome.storage.local.get(["last_tab", "popup_fit"], (data) => {
+  // A new installation's Welcome panel: no rail row is current while it shows.
+  function showWelcome() {
+    welcomeOpen = true;
+    for (const page of document.querySelectorAll(".page")) page.classList.toggle("active", page.id === "page-welcome");
+    Promise.resolve(HolsterWelcome.load()).catch((error) => globalThis.HolsterDiagnostics?.record("popup:welcome", error));
+  }
+  document.getElementById("welcomeDone")?.addEventListener("click", () => {
+    if (!show("focus", true)) show(modules[0]?.id, true);
+  });
+
+  chrome.storage.local.get(["last_tab", "popup_fit"], async (data) => {
     fitPopup(data.popup_fit === true);
-    if (!show(data.last_tab, false)) show("focus", false) || show(modules[0]?.id, false);
+    const firstRun = await Promise.resolve(globalThis.HolsterWelcome?.pending()).catch(() => false);
+    if (firstRun) showWelcome();
+    else if (!show(data.last_tab, false)) show("focus", false) || show(modules[0]?.id, false);
   });
 
   window.addEventListener("pagehide", () => current?.onLeave?.());

@@ -151,7 +151,8 @@ test("popup navigation shows exactly the feature table's pages for each edition"
     const expected = featuresFor(target).filter((feature) => feature.popup).map((feature) => feature.id);
     const nav = [...popup.document.querySelectorAll("#nav button")].map((button) => button.dataset.page);
     assert.deepEqual(nav, expected, target);
-    assert.deepEqual([...popup.document.querySelectorAll(".page")].map((page) => page.id.slice(5)), expected, target);
+    // The Welcome panel of a new installation comes first and is not in the rail.
+    assert.deepEqual([...popup.document.querySelectorAll(".page")].map((page) => page.id.slice(5)), ["welcome", ...expected], target);
     assert.equal(popup.document.querySelector("[data-targets]"), null, target);
     assert.equal(!!popup.document.getElementById("permissionStatus"), target === "zen", target);
     assert.equal(!!popup.document.getElementById("viewimageToggle"), target === "chrome", target);
