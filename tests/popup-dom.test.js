@@ -154,6 +154,45 @@ test("the rail groups pages by the feature table and marks tools that are on", a
   assert.equal(popup.document.querySelector('#nav button[data-page="xdim"] .nav-dot'), null);
 });
 
+test("the rail reads storage once and keeps its dots current from change events", async (t) => {
+  let fullReads = 0;
+  let release;
+  const popup = await open(t, "chrome", {}, {
+    tabs: [{ id: 7, url: "https://x.com/home" }],
+    setup(window) {
+      const local = window.chrome.storage.local;
+      const get = local.get;
+      local.get = (keys, callback) => {
+        if (keys !== null) return get(keys, callback);
+        fullReads++;
+        const result = get(null);
+        return new Promise((resolve) => { release = () => resolve(result); });
+      };
+    },
+  });
+  const dot = (id) => popup.document.querySelector(`#nav button[data-page="${id}"] .nav-dot`);
+
+  // A change that lands before the first read finishes is replayed, not lost.
+  popup.chrome.storage.local.set({ xdim_enabled: true });
+  release();
+  await settle(); await settle();
+  assert.ok(dot("xdim"));
+
+  // Later writes and removals update the dots without reading everything again.
+  popup.chrome.storage.local.set({ sl_paused_hosts: ["x.com"] });
+  await settle(); await settle(); await settle();
+  assert.equal(dot("xdim"), null);
+  assert.ok(popup.document.querySelector('#nav button[data-page="tools"] .nav-dot.warn'));
+  popup.chrome.storage.local.remove("sl_paused_hosts");
+  await settle(); await settle(); await settle();
+  assert.ok(dot("xdim"));
+  assert.equal(popup.document.querySelector('#nav button[data-page="tools"] .nav-dot'), null);
+  for (let i = 0; i < 5; i++) popup.chrome.storage.local.set({ __holster_tt4b__LIMIT: [] });
+  await settle(); await settle(); await settle();
+  assert.equal(fullReads, 1);
+  assert.equal(popup.document.querySelectorAll('#nav button[data-page="xdim"] .nav-dot').length, 1);
+});
+
 test("pages that only edit settings are read-only in a private Chrome window", async (t) => {
   const popup = await open(t, "chrome", {}, { incognito: true });
   await settle();

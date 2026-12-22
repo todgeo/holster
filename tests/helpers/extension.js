@@ -119,6 +119,7 @@ async function loadPopup(target, data = {}, options = {}) {
   const dom = new JSDOM(readDist(target, "popup.html"), { runScripts: "outside-only", url: "https://extension.test/popup.html" });
   const mock = chromeMock(data, options);
   dom.window.chrome = mock.chrome;
+  options.setup?.(dom.window);
   const scripts = [...dom.window.document.querySelectorAll("script[src]")].map((script) => script.getAttribute("src"));
   runScripts(dom, target, scripts);
   await settle();

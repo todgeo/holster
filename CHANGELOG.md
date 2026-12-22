@@ -10,6 +10,8 @@
   navigation.
 - New installations open the popup on a Welcome panel that lists the tools that are on by default, each
   with its switch.
+- While the popup is open, it reads storage once and updates the "on" dots from each change, instead
+  of re-reading everything whenever Time & Focus saves.
 
 ## 2.3.1 (2026-12-21)
 

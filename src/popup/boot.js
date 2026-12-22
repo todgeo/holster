@@ -134,10 +134,12 @@
   // true (on for this page), "warn" (needs attention) or anything else (no dot).
   const DOT_TEXT = { on: "on", warn: "paused on this site" };
   function setDot(button, state) {
+    const kind = state === true ? "on" : state === "warn" ? "warn" : "";
+    if (button.dataset.dot === kind) return;
+    button.dataset.dot = kind;
     button.querySelector(".nav-dot")?.remove();
     button.querySelector("[data-dot-text]")?.remove();
     button.title = button.querySelector(".nav-label").textContent;
-    const kind = state === true ? "on" : state === "warn" ? "warn" : "";
     if (!kind) return;
     const dot = document.createElement("span");
     dot.className = kind === "warn" ? "nav-dot warn" : "nav-dot";
@@ -149,8 +151,25 @@
     button.title += ` (${DOT_TEXT[kind]})`;
   }
 
+  // Storage is read once; later changes are applied from onChanged, in order, so
+  // frequent writes (Time & Focus saves usage often) don't re-read everything.
+  // Changes that arrive before the first read finishes are replayed after it.
+  let snapshot = null;
+  const early = [];
+  function applyChanges(changes) {
+    for (const [key, change] of Object.entries(changes)) {
+      if (change && "newValue" in change) snapshot[key] = change.newValue;
+      else delete snapshot[key];
+    }
+  }
+  const loaded = chrome.storage.local.get(null).then((data) => {
+    snapshot = { ...data };
+    for (const changes of early.splice(0)) applyChanges(changes);
+  });
+
   async function refreshDots() {
-    const [data, host, isPrivate] = await Promise.all([chrome.storage.local.get(null), activeHost(), privatePopup]);
+    const [, host, isPrivate] = await Promise.all([loaded, activeHost(), privatePopup]);
+    const data = snapshot;
     const paused = !!host && Array.isArray(data.sl_paused_hosts) && data.sl_paused_hosts.includes(host);
     for (const module of modules) {
       let state;
@@ -185,7 +204,10 @@
   }
   scheduleDots();
   chrome.storage.onChanged?.addListener((changes, area) => {
-    if (area === "local") scheduleDots();
+    if (area !== "local") return;
+    if (snapshot) applyChanges(changes);
+    else early.push(changes);
+    scheduleDots();
   });
 
   privatePopup.then((isPrivate) => {
