@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.5.0 (2026-12-23)
+
+**Fixes**
+
+- Video Speed no longer takes keys you type into a field, including fields inside web components and
+  with exclusive shortcuts on.
+- Tab Cleaner leaves a page alone when you typed something there or when the page cannot be checked.
+- JSON Formatter shows and copies numbers exactly as the page sent them (long IDs, `1.10`) and keeps
+  repeated keys.
+- Live chat stays visible beside live streams on YouTube.
+- A speed controller opacity of 0 is saved instead of turning into 0.3.
+
+**Changes**
+
+- Tab Cleaner is off in new installations, and its default time is 30 minutes instead of 5. An update
+  keeps what you had.
+- YouTube Unhook has a switch for each part: homepage feed, suggested videos, end screens and Shorts.
+- JSON Formatter follows the light or dark theme, and its sections fold from the keyboard.
+- Tools stays in place at the bottom of the popup's navigation while the list scrolls.
+- The Fit button on Chrome is now called Shrink.
+- Tab Cleaner says when a site to exclude is not valid.
+- View Image runs only on Google Images instead of every Google search.
+- Remove the Log level setting of Video Speed, which did nothing. Older backups still import.
+
 ## 2.4.0 (2026-12-22)
 
 - X Reply is now off by default. If you used it, switch it on again in its panel.
