@@ -67,8 +67,9 @@ navigation and cleared; cookie-banner hiding without DOM styles; tracker sender 
 fixed-ID URLs blocked and the overlay reachable only through its dynamic URL, SPA route
 changes via the Navigation API, about one time report per 5 s; the tracker script
 unregistered while tracking is paused, brought back into open tabs by a focus session and
-never doubled on resume; dark mode off in fullscreen; popup permission states; the
-daily-limit overlay rendering through its message bridge. Last run: 38/38 headless on
+never doubled on resume; dark mode off in fullscreen; a new installation flagged for Welcome;
+popup permission states; the daily-limit overlay rendering through its message bridge.
+Last run: 39/39 headless on
 Helium (Chromium 159.0.8154.112) on 2026-12-22. Google Chrome ignores `--load-extension` (137+) and Ardia hands a
 second launch to its running instance, so neither can host this run; their engine is the
 same.

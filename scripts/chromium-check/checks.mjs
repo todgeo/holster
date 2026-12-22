@@ -194,6 +194,10 @@ export async function runChecks(b, { site, check }) {
     const pageTab = await b.page(url("/plain"));
     await b.send("Page.bringToFront", {}, pageTab.sessionId);
     await sleep(400);
+    // The throwaway profile is a new installation, so the popup would open on Welcome.
+    const firstRun = await sw.eval(`chrome.storage.local.get("first_run_pending")`);
+    check("popup: a new installation opens on Welcome", firstRun.first_run_pending === true, JSON.stringify(firstRun));
+    await remove(["first_run_pending"]);
     await set({ last_tab: "jstoggle" });
     await sw.eval("chrome.action.openPopup()").catch(() => {});
     let target;

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 (2026-12-22)
 
 - X Reply is now off by default. If you used it, switch it on again in its panel.
 - Fix View Image re-adding its button five times a second while a Google Images preview was open.
@@ -16,6 +16,10 @@
   GitHub account, instead of `org.holsterbrowser.holster`.
 - The generated Safari Xcode project no longer carries the build machine owner's name, and
   `docs/safari.md` shows a stripped command-line build without local paths.
+
+**Safari users of 2.3.x** — The new bundle identifier creates a separate installation. Back up
+settings (Tools) and tracker records (Time & Focus) in the old one, restore them in the new one,
+then turn the old one off.
 
 ## 2.3.1 (2026-12-21)
 
