@@ -1,0 +1,41 @@
+<div class="page" id="page-darkmode">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-moon"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">Dark Mode</h1>
+      <p class="page-sub" id="darkStatus">Off</p>
+    </div>
+    <label class="switch" title="Dark mode">
+      <input type="checkbox" id="darkToggle" aria-label="Dark mode">
+      <span class="slider"></span>
+    </label>
+  </header>
+  <div class="page-body">
+    <div class="seg" role="group" aria-label="Apply dark mode to">
+      <button type="button" id="scopeSite" class="active">This site</button>
+      <button type="button" id="scopeGlobal">All sites</button>
+    </div>
+    <div class="notice-row" id="darkHost" role="status" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+      <div><strong>Not available on this page</strong><span>Browser pages cannot be changed. Settings for all sites still apply elsewhere.</span></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="row-text row-text-fixed"><label for="darkBrightness">Brightness</label></div>
+        <div class="range-row grow">
+          <input type="range" id="darkBrightness" min="60" max="120" value="100">
+          <span class="range-val" id="darkBrightnessVal">100%</span>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <label for="darkSkipDark">Skip sites that are already dark</label>
+          <p class="help">Leaves pages with a dark design as they are.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="darkSkipDark" checked><span class="slider"></span></label>
+      </div>
+    </div>
+    <p class="note">Inverts page colours from the first paint. Images and videos keep their real colours.</p>
+  </div>
+</div>

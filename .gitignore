@@ -1,0 +1,17 @@
+node_modules/
+vendor/*/node_modules/
+vendor/*/dist_prod/
+dist/
+.DS_Store
+.claude/
+.env
+.env.*
+*.pem
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.xpi
+*.crx
+*.dmg
+/.holster-local.json

@@ -1,0 +1,51 @@
+name: Verify Holster
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check release tag
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - name: Install locked dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix vendor/time-tracker-4-browser ci --ignore-scripts
+      - name: Check tracker startup and schema upgrades
+        run: npm --prefix vendor/time-tracker-4-browser test -- test/background/database/common/indexed-storage.test.ts
+      - name: Verify the generated tracker
+        run: |
+          npm run build:tracker
+          git diff --exit-code --stat -- time-tracker
+          test -z "$(git status --porcelain -- time-tracker)"
+      - name: Build, test, lint and stage unsigned packages
+        run: npm run release:prepare
+      - name: Verify staged checksums
+        run: |
+          cd dist/release/v*
+          sha256sum --check SHA256SUMS
+      - name: Save review files
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: holster-unsigned-${{ github.sha }}
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 14

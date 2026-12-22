@@ -1,0 +1,61 @@
+<div class="page" id="page-tools">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-wrench"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">Tools</h1>
+      <p class="page-sub">Site pause, backups and diagnostics</p>
+    </div>
+  </header>
+  <div class="page-body">
+    <div class="card card-pad">
+      <div class="card-head">
+        <div>
+          <div class="card-title">This website</div>
+          <p class="card-sub">Pausing turns page tools off here right away. Time tracking keeps running.</p>
+        </div>
+      </div>
+      <p class="host mt-2"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span id="healthCurrentSite">No accessible website</span></p>
+      <div class="btn-row mt-3">
+        <button type="button" class="btn btn-primary grow-2" id="pauseSiteBtn">Pause page tools here</button>
+        <button type="button" class="btn btn-ghost" id="reloadTabBtn" title="Reload the current tab">Reload tab</button>
+      </div>
+      <p class="status-msg mt-2" id="pauseStatus" role="status" aria-live="polite"></p>
+    </div>
+
+    <h2 class="section-label">Google Search</h2>
+    <div class="card">
+      <div class="row">
+        <label for="gmapsToggle">Google Maps links</label>
+        <label class="switch"><input type="checkbox" id="gmapsToggle"><span class="slider"></span></label>
+      </div>
+      <div class="row" data-targets="chrome">
+        <label for="viewimageToggle">View Image button on Google Images</label>
+        <label class="switch"><input type="checkbox" id="viewimageToggle"><span class="slider"></span></label>
+      </div>
+    </div>
+    <p class="status-msg" id="googleStatus" role="status" aria-live="polite"></p>
+
+    <div class="card card-pad">
+      <div class="card-title">Settings backup</div>
+      <p class="card-sub">Exports your preferences without cookies, browsing history or running focus sessions.</p>
+      <div class="btn-row mt-3">
+        <button type="button" class="btn btn-secondary" id="settingsExport"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
+        <button type="button" class="btn btn-secondary" id="settingsImportBtn"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import</button>
+        <input id="settingsImport" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="status-msg mt-2" id="settingsBackupStatus" role="status" aria-live="polite"></p>
+    </div>
+
+    <details class="card">
+      <summary>Diagnostics<span class="help" id="diagnosticsCount">No errors</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+      <div class="card-pad">
+        <div class="card-head">
+          <p class="card-sub">Errors from this browser session, with URLs removed.</p>
+          <button type="button" class="btn btn-ghost btn-sm" id="diagnosticsClear">Clear</button>
+        </div>
+        <pre class="diag" id="diagnosticsOutput">No errors recorded.</pre>
+      </div>
+    </details>
+    <p class="note" data-targets="zen">Use your browser’s built-in Picture-in-Picture and tab unloading controls.</p>
+  </div>
+</div>

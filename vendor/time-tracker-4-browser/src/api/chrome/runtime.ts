@@ -1,0 +1,71 @@
+
+export function getRuntimeId(): string {
+    return chrome.runtime.id
+}
+
+export function getRuntimeName(): string {
+    return chrome.runtime.getManifest().name
+}
+
+export function getIconUrl(): string {
+    return getUrl('static/images/icon.png')
+}
+
+export function onRuntimeMessage(handler: ChromeMessageHandler): void {
+    // Be careful!!!
+    // Can't use await/async in callback parameter
+    chrome.runtime.onMessage.addListener((message: tt4b.mq.Request<tt4b.mq.ReqCode>, sender: chrome.runtime.MessageSender, sendResponse: tt4b.mq.Callback<tt4b.mq.ReqCode>) => {
+        if ((message as tt4b.mq.Request<tt4b.mq.ReqCode> & { namespace?: string })?.namespace !== 'holster-time-tracker') {
+            return false
+        }
+        void handler(message, sender)
+            .then((response: tt4b.mq.Response<tt4b.mq.ReqCode>) => {
+                sendResponse(response)
+            })
+            .catch((err: unknown) => {
+                const msg = err instanceof Error ? err.message : String(err)
+                console.error('onRuntimeMessage handler error', err)
+                sendResponse({ code: 'fail', msg })
+            })
+        // 'return true' will force chrome to wait for the response processed in the above promise.
+        // @see https://github.com/mozilla/webextension-polyfill/issues/130
+        return true
+    })
+}
+
+export function onInstalled(handler: (reason: ChromeOnInstalledReason) => void): void {
+    chrome.runtime.onInstalled.addListener(detail => handler(detail.reason))
+}
+
+export function getVersion(): string {
+    return chrome.runtime.getManifest().version
+}
+
+/**
+ * Origin of this extension's own pages. Unlike getUrl() of a web-accessible
+ * file, which may use a per-session dynamic ID, this is the origin those pages
+ * actually run at (and send messages from).
+ */
+export function getExtensionOrigin(): string {
+    const url = new URL(chrome.runtime.getURL(''))
+    return url.origin !== 'null' ? url.origin : `${url.protocol}//${url.host}`
+}
+
+/**
+ * Holster packages the tracker's build under this folder of the extension.
+ */
+const PACKAGE_DIR = 'time-tracker/'
+
+/**
+ * Get the url of a file of the tracker's build
+ *
+ * @param path The path relative to the tracker's build directory (e.g. static/app.html)
+ */
+export function getUrl(path: string): string {
+    return chrome.runtime.getURL(PACKAGE_DIR + path.replace(/^\/+/, ''))
+}
+
+export async function isAllowedFileSchemeAccess(): Promise<boolean> {
+    const res = await chrome.extension?.isAllowedFileSchemeAccess?.()
+    return !!res
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Holster Time Tracker",
+  "upstream": "sheepzh/time-tracker-4-browser",
+  "commit": "2f400690b0eca1f3c60b3c6b3d4fad9e30929c4d",
+  "upstreamVersion": "4.6.1",
+  "localOnly": true
+}

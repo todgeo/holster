@@ -1,0 +1,100 @@
+<div class="page" id="page-speed">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-gauge"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">Video Speed</h1>
+      <p class="page-sub" id="vscHost">Speed controls and shortcuts for video and audio</p>
+    </div>
+    <span class="vsc-mini-status" id="vscSaveStatus" role="status" aria-live="polite"></span>
+    <label class="switch" title="Video speed controller">
+      <input type="checkbox" id="vscEnabled" aria-label="Video speed controller" checked>
+      <span class="slider"></span>
+    </label>
+  </header>
+  <div class="page-body">
+    <p class="help">On a page with video, press <kbd>V</kbd> to show the controller and <kbd>,</kbd> or <kbd>.</kbd> to change speed. Keys are editable under Keyboard shortcuts.</p>
+    <h2 class="section-label">Preferences</h2>
+    <div class="card">
+      <div class="row">
+        <div class="row-text">
+          <label for="vscAudioSupport">Audio support</label>
+          <p class="help">Show speed controls on audio elements.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="vscAudioSupport"><span class="slider"></span></label>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <label for="vscRememberSpeed">Remember playback speed</label>
+          <p class="help">Apply the last used speed to new videos.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="vscRememberSpeed"><span class="slider"></span></label>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <label for="vscHideDefault">Hide controller by default</label>
+          <p class="help">It stays hidden until you press its shortcut.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="vscHideDefault"><span class="slider"></span></label>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <label for="vscExclusiveKeys">Exclusive keyboard shortcuts</label>
+          <p class="help">Stop websites from also reacting to speed keys.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="vscExclusiveKeys"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary>Keyboard shortcuts<span class="help">10 actions</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+      <div class="vsc-table-head" aria-hidden="true"><span>Action</span><span>Key</span><span>Value</span><span>On</span></div>
+      <div id="vscShortcutList"></div>
+      <div class="card-foot">
+        <button type="button" class="btn btn-secondary btn-sm" id="vscAddPreferred"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add preferred speed</button>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>Site rules<span class="help">Per-site speed or off</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+      <div class="vsc-rule-head" aria-hidden="true"><span>Site</span><span>Disable</span><span>Speed</span><span></span></div>
+      <div id="vscSiteRules"></div>
+      <div class="card-foot">
+        <button type="button" class="btn btn-secondary btn-sm" id="vscAddSiteRule"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add site rule</button>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>Advanced<span class="help">Overlay look and logging</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+      <div class="vsc-advanced-grid">
+        <div>
+          <label for="vscOpacity">Opacity</label>
+          <input type="number" id="vscOpacity" min="0" max="1" step="0.05">
+        </div>
+        <div>
+          <label for="vscButtonSize">Button size</label>
+          <input type="number" id="vscButtonSize" min="10" max="32" step="1">
+        </div>
+        <div>
+          <label for="vscLogLevel">Log level</label>
+          <select id="vscLogLevel">
+            <option>Error</option>
+            <option>Warning</option>
+            <option>Info</option>
+            <option>Debug</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-foot">
+        <label class="help" for="vscCustomCss">Custom CSS for the controller</label>
+        <textarea class="code-editor vsc-css mt-2" id="vscCustomCss" spellcheck="false" placeholder="/* Global override */&#10;.sl-vsc-controller { top: 50px !important; }"></textarea>
+      </div>
+    </details>
+
+    <p class="note vsc-faq">
+      Site rules can disable the controller or set a default speed per domain.
+      <span data-targets="chrome safari">Shortcuts are ignored while typing unless exclusive shortcuts are on.</span>
+      <span data-targets="zen">Shortcuts are always ignored while typing or composing text. Command, Control and Option combinations are reserved for the browser.</span>
+      <span data-targets="safari">Safari’s Video Viewer and Picture in Picture are in the Page menu.</span>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,96 @@
+/**
+ * Copyright (c) 2025 Aka Sai Lalith Kumar
+ * This software is released under the MIT License.
+ * https://opensource.org/licenses/MIT
+ */
+
+import { getOption, setOption } from "@api/sw/option"
+import { deserialize, exportJson } from "@util/file"
+import { mergeObject } from '@util/lang'
+import { portableOptions } from '@util/option-transfer'
+
+interface ExportedSettings {
+    version: string
+    timestamp: number
+    settings: Partial<tt4b.option.AllOption>
+}
+
+/**
+ * Export portable preferences without passwords or provider credentials.
+ */
+export async function exportSettings(): Promise<void> {
+    const settings = await getOption()
+    const exportData: ExportedSettings = {
+        version: chrome.runtime.getManifest().version,
+        timestamp: Date.now(),
+        settings: portableOptions(settings),
+    }
+
+    const fileName = `timer-settings-${new Date().toISOString().split('T')[0]}`
+    exportJson(exportData, fileName)
+}
+
+/**
+ * Import settings from JSON file
+ */
+export async function importSettings(jsonString: string): Promise<void> {
+    const importData = deserialize(jsonString) as ExportedSettings
+
+    if (!importData || !importData.settings) {
+        throw new Error('Invalid settings file format')
+    }
+
+    // Validate the imported settings structure
+    const validatedSettings = await validateAndMergeSettings(portableOptions(importData.settings))
+
+    // Set the imported settings
+    await setOption(validatedSettings as Partial<tt4b.option.AllOption>)
+}
+
+/**
+ * Validate imported settings and merge with defaults to ensure all required fields exist
+ */
+async function validateAndMergeSettings(importedSettings: Partial<tt4b.option.AllOption>): Promise<tt4b.option.AllOption> {
+    // Get current user settings as defaults instead of default options
+    const current = await getOption()
+    if (importedSettings.limitLevel === 'password' && !current?.limitPassword) {
+        throw new Error('Set a limit password here before importing password-protected settings.')
+    }
+    return mergeObject(current ?? {}, importedSettings) as tt4b.option.AllOption
+}
+
+/**
+ * Create a file input element to select JSON file for import
+ * @returns Promise that resolves with file content string, or null if user cancels
+ */
+export function createFileInput(): Promise<string | null> {
+    return new Promise((resolve, reject) => {
+        const input = document.createElement('input')
+        input.type = 'file'
+        input.accept = '.json'
+        input.style.display = 'none'
+
+        input.onchange = (event) => {
+            const file = (event.target as HTMLInputElement).files?.[0]
+            if (!file) {
+                // User didn't select a file (cancelled or closed dialog)
+                resolve(null)
+                return
+            }
+
+            const reader = new FileReader()
+            reader.onload = (e) => {
+                const content = e.target?.result as string
+                resolve(content)
+            }
+            reader.onerror = () => reject(new Error('Failed to read file'))
+            reader.readAsText(file)
+        }
+
+        input.oncancel = () => resolve(null)
+
+        document.body.appendChild(input)
+        input.click()
+        document.body.removeChild(input)
+    })
+}

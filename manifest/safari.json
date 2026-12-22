@@ -1,0 +1,17 @@
+{
+  "name": "Holster for Safari",
+  "description": "Track time, hide distractions, control video speed, edit cookies and customize sites in Safari on Mac.",
+  "incognito": "not_allowed",
+  "browser_specific_settings": {
+    "safari": {
+      "strict_min_version": "26"
+    }
+  },
+  "optional_permissions": ["cookies", "notifications"],
+  "action": {
+    "default_title": "Holster for Safari"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

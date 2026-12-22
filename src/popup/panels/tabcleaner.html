@@ -1,0 +1,40 @@
+<div class="page" id="page-tabcleaner">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-copy-x"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">Tab Cleaner</h1>
+      <p class="page-sub" id="tabcleanerState">Tidies tabs you have not used for a while</p>
+    </div>
+    <label class="switch" title="Clean idle tabs automatically">
+      <input type="checkbox" id="enabled" aria-label="Clean idle tabs automatically">
+      <span class="slider"></span>
+    </label>
+  </header>
+  <div class="page-body">
+    <div class="card">
+      <div class="row">
+        <label for="tabcleanerAction">Idle tabs</label>
+        <select id="tabcleanerAction">
+          <option value="discard">Discard (unload, keep the tab)</option>
+          <option value="close">Close the tab</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="timeout" id="timeoutLabel">Discard after</label>
+        <span class="inline-num">
+          <input class="input input-num tabular" type="number" id="timeout" min="1" max="1440" value="5">
+          <span class="help">minutes idle</span>
+        </span>
+      </div>
+    </div>
+    <p class="help">Active, pinned and audible tabs, private tabs and the last tab of a window are never touched.</p>
+
+    <h2 class="section-label">Never clean these sites</h2>
+    <div class="inline-form">
+      <input class="input" type="text" id="hostInput" placeholder="example.com" aria-label="Site to exclude">
+      <button type="button" class="btn btn-secondary" id="addBtn">Add</button>
+    </div>
+    <div class="card exc-list" id="list"></div>
+    <div class="closed-section" id="closedSection"></div>
+  </div>
+</div>

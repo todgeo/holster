@@ -1,0 +1,27 @@
+<div class="page" id="page-jstoggle">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-code-xml"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">JavaScript</h1>
+      <p class="page-sub" id="jsStatus" role="status">Checking…</p>
+    </div>
+    <label class="switch" title="Block JavaScript on this site">
+      <input type="checkbox" id="jsToggle" aria-label="Block JavaScript on this site">
+      <span class="slider"></span>
+    </label>
+  </header>
+  <div class="page-body">
+    <span class="visually-hidden" id="jsHostLabel"></span>
+    <p class="status-msg err" id="jsMessage" role="status" aria-live="polite"></p>
+    <ul class="card checks">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Blocks scripts on this site only; other sites are untouched</li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>The page reloads when you switch, so the change applies at once</li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Switch off again to restore the site</li>
+    </ul>
+    <p class="note" data-targets="safari zen">
+      Scripts are blocked with a Content-Security-Policy header, so the browser still
+      counts JavaScript as on: content inside &lt;noscript&gt; will not appear, and
+      scripts from browser extensions keep running.
+    </p>
+  </div>
+</div>

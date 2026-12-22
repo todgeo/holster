@@ -1,0 +1,39 @@
+<div class="page" id="page-nocookie">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-shield-x"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">Cookie Consent</h1>
+      <p class="page-sub" id="nocookieStatus">On</p>
+    </div>
+    <label class="switch" title="Reject cookie banners">
+      <input type="checkbox" id="nocookieToggle" aria-label="Reject cookie banners" checked>
+      <span class="slider"></span>
+    </label>
+  </header>
+  <div class="page-body">
+    <div class="card" data-targets="chrome safari">
+      <div class="row">
+        <div class="row-text">
+          <label for="nocookieRejectOnly">Reject only</label>
+          <p class="help">Never hide or close a banner it cannot reject.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="nocookieRejectOnly"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary>How it works<span class="help">Never clicks “accept all”</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+      <p class="card-sub card-pad">
+        Rejects optional cookies when a known consent framework offers a reject control.
+        <span data-targets="chrome safari">Otherwise it only closes or hides the banner, unless “Reject only” is on.</span>
+        <span data-targets="zen">Unrecognized banners remain visible.</span>
+        It never clicks “accept all”.
+      </p>
+    </details>
+    <p class="note">
+      <span data-targets="chrome safari">Works on most sites automatically.</span>
+      <span data-targets="zen">Works with recognized cookie-consent frameworks.</span>
+      Switch it off if a site breaks.
+    </p>
+  </div>
+</div>

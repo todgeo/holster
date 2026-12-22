@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Holster",
+  "description": "Local time tracking and focus, video speed, YouTube and X distraction controls, cookie tools, live CSS and more.",
+  "permissions": ["tabs", "storage", "alarms", "scripting", "webNavigation"],
+  "optional_permissions": ["notifications", "tabGroups"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'none'; form-action 'none'"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Holster"
+  },
+  "options_ui": {
+    "page": "time-tracker/static/app.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["time-tracker/content_scripts.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["time-tracker/static/limit.html", "time-tracker/static/images/icon.png"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+/* Only injected after explicit refusal and dismissal have been exhausted. */
+:is([id*="cookie-banner" i], [class*="cookie-banner" i],
+    [id*="cookie-consent" i], [class*="cookie-consent" i],
+    [id="cookiebanner" i], [class~="cookiebanner" i],
+    [id="cookieconsent" i], [class~="cookieconsent" i],
+    [aria-label="cookie banner" i], [aria-label="cookie consent" i],
+    [data-testid="cookie-banner"], [data-testid="cookie-consent"]),
+:is(#cookie_notice, .cookie_notice, #cookie-notice, .cookie-notice, #cookienotice, .cookienotice,
+    #cookie_popup, .cookie_popup, #cookie-popup, .cookie-popup, #cookiepopup, .cookiepopup,
+    .cookie_banner, #cookie_banner, .cookie_consent, #cookie_consent,
+    .cookiealert, #cookiealert, .cookie-alert, .cookie-modal-wrapper),
+:is(.adroll_consent_banner, #adroll_consent_container, #catapult-cookie-bar,
+    .cc-banner, .cc-bottom, .cc-floating, .cc-grower, .cc-overlay, .cc-revoke, .cc-top, .cc-window, #cc-window,
+    .cky-consent-container, #cky-consent, .cli-modal, .cmplz-cookiebanner, #cmplz-cookiebanner-container,
+    .cmpbox, .cmpboxBG, #cmpbox, #cmpbox2, .cookie-law-info-bar, #cookie-law-info-bar,
+    .ct-ultimate-gdpr-cookie-popup, .CybotCookiebotDialog, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay),
+:is(#didomi-host, #didomi-notice, .didomi-popup, .eu-cookie-compliance-banner, #eu-cookie-bar, .eupopup,
+    .evidon-banner, #_evidon_banner, .fc-consent-root, .fc-dialog, .fc-dialog-overlay,
+    #iubenda-cs-banner, .iubenda-cs-container, .js-cookie-consent, .klaro,
+    #onetrust-banner-sdk, #onetrust-consent-sdk, .onetrust-pc-dark-filter,
+    .osano-cm-dialog, .osano-cm-window, #ot-sdk-btn-floating, .ot-sdk-row),
+:is(.qc-cmp-showing, .qc-cmp2-container, #qcCmpUi, #snigel-cmp-framework, .snigel-cmp-framework,
+    #sp_message_container_0, .termly-consent-banner, #termly-code-snippet-support,
+    #truste-consent-track, .truste_box_overlay, [id^="usercentrics"]),
+:is(.consent-banner, #consent-banner, .consent-popup, .gdpr-banner, #gdpr-banner,
+    .gdpr-consent, #gdpr-consent, .privacy-banner, #privacy-notice, .privacy-notice) {
+  display: none !important;
+}
+:is(html, body):is(.cookie-consent-open, .ot-overflow-hidden, .sp-message-open),
+body:is(.cmplz-blocked-content-container, .modal-open-cookie, .no-scroll) {
+  position: static !important;
+  overflow: auto !important;
+}

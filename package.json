@@ -1,0 +1,24 @@
+{
+  "name": "holster",
+  "version": "2.3.1",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs --target all",
+    "build:chrome": "node scripts/build.mjs --target chrome",
+    "build:safari": "node scripts/build.mjs --target safari",
+    "build:zen": "node scripts/build.mjs --target zen",
+    "build:tracker": "node scripts/build-time-tracker.mjs",
+    "package:all": "npm run build:tracker && npm run build",
+    "package:safari-app": "node scripts/package-safari-app.mjs",
+    "test": "node scripts/build.mjs --target all && node --test --test-concurrency=1 tests/*.test.js",
+    "lint:zen": "web-ext lint --source-dir dist/zen-extension",
+    "preview": "node scripts/preview-popup.mjs",
+    "check:chromium": "node scripts/chromium-check/index.mjs",
+    "release:prepare": "npm test && npm run lint:zen && node scripts/prepare-release.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "29.1.1",
+    "web-ext": "10.6.0"
+  }
+}

@@ -1,0 +1,16 @@
+<div class="page" id="page-livecss">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-brush"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">Live CSS</h1>
+      <p class="page-sub" id="livecssHost">Loading…</p>
+    </div>
+  </header>
+  <div class="page-body">
+    <textarea class="code-editor" id="livecssEditor" aria-label="CSS for this site" placeholder="/* Applied to this site as you type */&#10;body {&#10;  max-width: 72ch;&#10;  margin: auto;&#10;}" spellcheck="false"></textarea>
+    <div class="session-row">
+      <p class="note" id="livecssSaved" role="status" aria-live="polite">Saved as you type. Tab indents; Esc, then Tab, leaves the editor.</p>
+      <button type="button" class="btn btn-danger btn-sm" id="livecssClear"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+/*
+ * Holster Dark Mode — CSS-first inversion.
+ *
+ * Registered (or inserted) only for hosts where dark mode is on, so the page
+ * is dark from the first paint. content/darkmode.js then:
+ *   - sets --sl-dark-brightness on <html> (0.6–1.2, default 1),
+ *   - adds html.sl-dark-off when the page must stay as it is (feature turned
+ *     off for this host, site paused, or the page is already dark).
+ * The filter sits on the root element, which (unlike any other element) does
+ * not become a containing block for position:fixed descendants.
+ */
+@media screen {
+  html:not(.sl-dark-off) {
+    filter: invert(1) hue-rotate(180deg) brightness(var(--sl-dark-brightness, 1)) !important;
+    background-color: #fff !important;
+  }
+
+  /* Re-invert media so photos and video keep their real colours. Nested media
+     inside an already re-inverted element is left alone (no double inversion). */
+  html:not(.sl-dark-off) :is(img, video, canvas, picture, iframe, embed, object, svg image, [style*="background-image"]):not(:is(picture, [style*="background-image"]) *) {
+    filter: invert(1) hue-rotate(180deg) !important;
+  }
+
+  html:not(.sl-dark-off) :is(input, textarea, select) {
+    background-color: inherit !important;
+    color: inherit !important;
+  }
+}

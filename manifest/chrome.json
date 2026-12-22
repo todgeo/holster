@@ -1,0 +1,23 @@
+{
+  "name": "Holster for Chrome",
+  "description": "Track time, unload idle tabs, hide distractions, adjust video speed and edit cookies or site CSS. Data stays in your browser.",
+  "minimum_chrome_version": "121",
+  "incognito": "spanning",
+  "optional_permissions": ["notifications", "tabGroups", "cookies", "webRequest", "contentSettings"],
+  "action": {
+    "default_title": "Holster for Chrome"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "open_in_tab": true
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["time-tracker/static/limit.html", "time-tracker/static/images/icon.png"],
+      "matches": ["http://*/*", "https://*/*"],
+      "use_dynamic_url": true
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+    "name": "tt4b",
+    "version": "4.6.1",
+    "description": "Time Tracker - Web Habit Builder. A browser extension that helps users track time and improve productivity.",
+    "homepage": "https://time-tracker-4-browser.app",
+    "type": "module",
+    "scripts": {
+        "pure-install": "npm install --include=optional --ignore-scripts",
+        "dev": "rspack --config=rspack/rspack.dev.ts --watch",
+        "dev:firefox": "rspack --config=rspack/rspack.dev.firefox.ts --watch",
+        "dev:safari": "rspack --config=rspack/rspack.dev.safari.ts --watch",
+        "dev:e2e": "rspack --config=rspack/rspack.e2e.ts",
+        "analyze": "rspack --config=rspack/rspack.analyze.ts",
+        "build": "rspack --config=rspack/rspack.prod.ts",
+        "build:firefox": "rspack --config=rspack/rspack.prod.firefox.ts",
+        "build:safari": "rspack --config=rspack/rspack.prod.safari.ts",
+        "test": "rstest --config test/rstest.config.mts",
+        "test-c": "rstest --config test/rstest.config.mts --coverage --reporter=junit",
+        "test-e2e": "rstest --config test-e2e/rstest.config.mts",
+        "prepare": "husky"
+    },
+    "author": {
+        "name": "zhy",
+        "email": "returnzhy1996@outlook.com",
+        "url": "https://www.github.com/sheepzh"
+    },
+    "repository": {
+        "url": "https://github.com/sheepzh/time-tracker-4-browser"
+    },
+    "license": "MIT",
+    "devDependencies": {
+        "@commitlint/types": "^21.2.0",
+        "@crowdin/crowdin-api-client": "^1.57.0",
+        "@emotion/babel-plugin": "^11.13.5",
+        "@rsdoctor/rspack-plugin": "^1.6.4",
+        "@rspack/cli": "^2.2.3",
+        "@rspack/core": "^2.2.3",
+        "@rstest/core": "^0.11.12",
+        "@rstest/coverage-istanbul": "^0.11.12",
+        "@types/chrome": "0.2.9",
+        "@types/decompress": "^4.2.7",
+        "@types/firefox-webext-browser": "^143.0.0",
+        "@types/node": "^26.5.0",
+        "@vue/babel-plugin-jsx": "^3.0.0",
+        "babel-loader": "^10.1.1",
+        "commitlint": "^21.2.2",
+        "css-loader": "^7.1.5",
+        "decompress": "^4.2.1",
+        "fake-indexeddb": "^6.2.5",
+        "husky": "^9.1.7",
+        "jsdom": "^30.0.1",
+        "jszip": "^3.10.2",
+        "knip": "^6.35.1",
+        "postcss": "^8.5.28",
+        "postcss-loader": "^8.2.1",
+        "postcss-rtlcss": "^6.0.0",
+        "puppeteer": "^25.10.0",
+        "ts-checker-rspack-plugin": "^1.6.1",
+        "tsx": "^4.23.13",
+        "typescript": "7.0.2",
+        "unplugin-element-plus": "^0.11.2"
+    },
+    "dependencies": {
+        "@element-plus/icons-vue": "^2.3.2",
+        "@emotion/css": "^11.13.5",
+        "echarts": "^6.1.0",
+        "element-plus": "2.14.5",
+        "qrcode-generator": "^2.0.4",
+        "typescript-guard": "0.2.6",
+        "vue": "^3.5.42",
+        "vue-router": "^5.3.1"
+    },
+    "engines": {
+        "node": ">=22"
+    }
+}

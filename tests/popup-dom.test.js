@@ -1,0 +1,190 @@
+"use strict";
+
+// Built popups in jsdom: navigation, confirm dialog, edition notices and panels.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { TARGETS, features, loadPopup, settle } = require("./helpers/extension.js");
+
+async function open(t, target, data, options) {
+  const popup = await loadPopup(target, data, options);
+  t.after(() => popup.window.close());
+  return popup;
+}
+
+async function click(popup, selector) {
+  popup.document.querySelector(selector).click();
+  await settle();
+  await settle();
+}
+
+test("every page opens from the nav, is remembered, and falls back to Time", async (t) => {
+  for (const target of TARGETS) {
+    const popup = await open(t, target);
+    assert.equal(popup.document.querySelector(".page.active").id, "page-focus", target);
+    for (const button of popup.document.querySelectorAll("#nav button")) {
+      button.click();
+      await settle();
+      assert.equal(popup.document.querySelector(".page.active").id, `page-${button.dataset.page}`, target);
+      assert.equal(popup.document.querySelectorAll(".page.active").length, 1, target);
+      assert.equal(popup.data.last_tab, button.dataset.page, target);
+    }
+    await settle();
+    assert.equal(popup.window.HolsterDiagnostics.snapshot().length, 0, target);
+  }
+  const restored = await open(t, "chrome", { last_tab: "speed" });
+  assert.equal(restored.document.querySelector(".page.active").id, "page-speed");
+  const unavailable = await open(t, "zen", { last_tab: "tabcleaner" });
+  assert.equal(unavailable.document.querySelector(".page.active").id, "page-focus");
+});
+
+test("the in-popup confirm dialog is accessible and resolves on every path", async (t) => {
+  const popup = await open(t, "safari");
+  const { HolsterPopup } = popup.window;
+  const answer = HolsterPopup.confirm("Delete everything?", { confirmLabel: "Delete", danger: true });
+  const dialog = popup.document.querySelector('.confirm-dialog[role="dialog"]');
+  assert.equal(dialog.getAttribute("aria-modal"), "true");
+  assert.equal(popup.document.getElementById(dialog.getAttribute("aria-labelledby")).textContent, "Delete everything?");
+  assert.equal(popup.document.activeElement.textContent, "Cancel");
+  dialog.dispatchEvent(new popup.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(await answer, false);
+  assert.equal(popup.document.querySelector('.confirm-dialog[role="dialog"]'), null);
+
+  const accepted = HolsterPopup.confirm("Export?", { confirmLabel: "Export" });
+  assert.equal(popup.document.activeElement.textContent, "Export");
+  popup.document.activeElement.click();
+  assert.equal(await accepted, true);
+});
+
+test("Delete all cookies asks first and does nothing when cancelled", async (t) => {
+  const removed = [];
+  const popup = await open(t, "chrome");
+  popup.chrome.cookies.getAll = async () => [
+    { name: "a", value: "1", domain: "example.com", path: "/", secure: true },
+    { name: "b", value: "2", domain: "example.com", path: "/", secure: true },
+  ];
+  popup.chrome.cookies.remove = async (details) => { removed.push(details.name); };
+  await click(popup, '#nav button[data-page="cookies"]');
+  await click(popup, "#btnDeleteAll");
+  assert.match(popup.document.querySelector('.confirm-dialog[role="dialog"]').textContent, /Delete all 2 cookies for example\.com/);
+  await click(popup, ".confirm-dialog .btn-cancel");
+  assert.deepEqual(removed, []);
+  await click(popup, "#btnDeleteAll");
+  await click(popup, ".confirm-dialog .confirm-danger");
+  assert.deepEqual(removed, ["a", "b"]);
+});
+
+test("private Chrome windows get a notice and Zen reports restricted website access", async (t) => {
+  const privatePopup = await open(t, "chrome", {}, { incognito: true });
+  assert.match(privatePopup.document.body.firstElementChild.textContent, /Private window/);
+  const zen = await open(t, "zen", {}, { permissionsAllowed: false });
+  assert.match(zen.document.getElementById("permissionStatus").textContent, /restricted/);
+  const allowed = await open(t, "zen");
+  assert.equal(allowed.document.getElementById("permissionStatus").textContent, "");
+});
+
+test("Tools pauses the current site and saves Google toggles on every edition", async (t) => {
+  for (const target of TARGETS) {
+    const popup = await open(t, target);
+    await click(popup, '#nav button[data-page="tools"]');
+    assert.equal(popup.document.getElementById("healthCurrentSite").textContent, "example.com", target);
+    await click(popup, "#pauseSiteBtn");
+    assert.deepEqual([...popup.data.sl_paused_hosts], ["example.com"], target);
+    // Content scripts react to the storage change; the tab is not reloaded.
+    assert.deepEqual(popup.calls.reloads, [], target);
+    assert.equal(popup.document.getElementById("pauseSiteBtn").textContent, "Resume page tools here", target);
+    await click(popup, "#reloadTabBtn");
+    assert.deepEqual(popup.calls.reloads, [7], target);
+    const gmaps = popup.document.getElementById("gmapsToggle");
+    gmaps.checked = false;
+    gmaps.dispatchEvent(new popup.window.Event("change"));
+    await settle();
+    assert.equal(popup.data.gmaps_enabled, false, target);
+  }
+});
+
+test("JavaScript toggle reports when the browser has no backend yet", async (t) => {
+  const popup = await open(t, "zen");
+  await click(popup, '#nav button[data-page="jstoggle"]');
+  assert.equal(popup.document.getElementById("jsToggle").disabled, true);
+  assert.match(popup.document.getElementById("jsStatus").textContent, /Not available/);
+  assert.ok(popup.calls.messages.some((message) => message.type === "jstoggle:get" && message.host === "example.com"));
+});
+
+test("imported HTML-looking shortcut labels stay text", async (t) => {
+  const popup = await open(t, "zen", {
+    vsc_shortcuts: [{ id: "preferred_1", label: "<img src=x onerror=alert(1)>", key: "E", action: "preferred", value: 2, enabled: true, ctrl: false, shift: false, alt: false }],
+  });
+  await click(popup, '#nav button[data-page="speed"]');
+  assert.equal(popup.document.getElementById("vscShortcutList").children.length, 10);
+  assert.equal(popup.document.querySelector("#vscShortcutList img"), null);
+  assert.match(popup.document.getElementById("vscShortcutList").textContent, /<img/);
+});
+
+test("edition-specific wording comes from data-targets", async (t) => {
+  const zen = await open(t, "zen");
+  const chrome = await open(t, "chrome");
+  assert.match(zen.document.getElementById("page-nocookie").textContent, /Unrecognized banners remain visible/);
+  assert.doesNotMatch(zen.document.getElementById("page-nocookie").textContent, /closes or hides/);
+  assert.match(chrome.document.getElementById("page-nocookie").textContent, /closes or hides/);
+  assert.match(zen.document.getElementById("page-speed").textContent, /always ignored while typing/);
+  assert.match(zen.document.getElementById("page-tools").textContent, /browser’s built-in Picture-in-Picture/);
+  assert.doesNotMatch(chrome.document.getElementById("page-tools").textContent, /Zen/);
+});
+
+test("the rail groups pages by the feature table and marks tools that are on", async (t) => {
+  const { FEATURES, POPUP_GROUPS } = await features();
+  const popup = await open(t, "chrome", { xdim_enabled: true }, { tabs: [{ id: 7, url: "https://x.com/home" }] });
+  await settle(); await settle();
+  const headings = [...popup.document.querySelectorAll("#nav .nav-group")].map((node) => node.textContent);
+  assert.deepEqual(headings, Object.values(POPUP_GROUPS));
+  const dotted = [...popup.document.querySelectorAll("#nav button")]
+    .filter((button) => button.querySelector(".nav-dot")).map((button) => button.dataset.page);
+  // Site tools only show on their site; the YouTube one does not show on x.com.
+  for (const id of ["xdim", "xunhook", "nocookie", "speed"]) assert.ok(dotted.includes(id), id);
+  assert.equal(dotted.includes("unhook"), false);
+  assert.equal(dotted.includes("xreply"), false, "X Reply is off by default");
+  assert.equal(dotted.includes("jsonformat"), false);
+  assert.ok(FEATURES.find((feature) => feature.id === "xdim").popup.group === "sites");
+
+  // Pausing the site removes page-tool dots and warns on Tools.
+  popup.chrome.storage.local.set({ sl_paused_hosts: ["x.com"] });
+  await settle(); await settle(); await settle();
+  const tools = popup.document.querySelector('#nav button[data-page="tools"]');
+  assert.ok(tools.querySelector(".nav-dot.warn"));
+  assert.equal(popup.document.querySelector('#nav button[data-page="xdim"] .nav-dot'), null);
+});
+
+test("pages that only edit settings are read-only in a private Chrome window", async (t) => {
+  const popup = await open(t, "chrome", {}, { incognito: true });
+  await settle();
+  assert.equal(popup.document.querySelector("#page-darkmode .page-body").inert, true);
+  assert.equal(popup.document.querySelector("#page-darkmode .page-head .switch").inert, true);
+  assert.notEqual(popup.document.querySelector("#page-cookies .page-body").inert, true, "cookies use the private store");
+  assert.equal(popup.document.querySelector('#nav button[data-page="focus"] .nav-dot'), null, "Time & Focus is off");
+});
+
+test("constrained popups keep labelled navigation and fit the browser viewport", async (t) => {
+  for (const target of TARGETS) {
+    const { document } = await open(t, target);
+    const css = [...document.querySelectorAll("style")].map(style => style.textContent).join("\n");
+    assert.doesNotMatch(css, /html[^{]*\{[^}]*max-(width|height): 100v/);
+    assert.match(css, /@media \(min-width: 320px\)\s*\{\s*body \{ max-width: 100vw/);
+    assert.match(css, /@media \(width < 600px\)\s*\{\s*:root \{ --rail-w: 56px/);
+    for (const button of document.querySelectorAll("#nav button")) {
+      assert.ok(button.title.includes(button.querySelector(".nav-label").textContent));
+    }
+  }
+});
+
+test("Fit keeps the current panel and persists until Full restores the layout", async (t) => {
+  const popup = await open(t, "chrome", { last_tab: "unhook" });
+  await click(popup, "#fitPopup");
+  assert.equal(popup.data.popup_fit, true);
+  assert.equal(popup.document.querySelector(".page.active").id, "page-unhook");
+  const restored = await open(t, "chrome", { ...popup.data });
+  assert.ok(restored.document.body.classList.contains("fit-popup"));
+  assert.equal(restored.document.querySelector("#fitPopup").textContent, "Full");
+  await click(restored, "#fitPopup");
+  assert.equal(restored.data.popup_fit, false);
+  assert.ok(!restored.document.body.classList.contains("fit-popup"));
+});

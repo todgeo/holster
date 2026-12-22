@@ -1,0 +1,56 @@
+<div class="page" id="page-cookies">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-cookie"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">Cookies</h1>
+      <p class="page-sub" id="cookieDomain">Loading…</p>
+    </div>
+    <span class="badge" id="cookieCount" title="Cookies for this site">0</span>
+  </header>
+  <div class="page-body" id="cookieBody">
+    <p class="help" id="cookieStore" hidden></p>
+    <p class="status-msg err" id="cookieStatus" role="status" aria-live="polite"></p>
+    <div class="card cookie-list" id="cookieList"></div>
+  </div>
+  <div class="toolbar">
+    <button type="button" class="btn btn-secondary btn-sm" id="btnAdd" title="Add a cookie">
+      <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add</span>
+    </button>
+    <button type="button" class="btn btn-ghost btn-sm" id="btnExport" title="Export cookies as JSON">
+      <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Export</span>
+    </button>
+    <button type="button" class="btn btn-ghost btn-sm" id="btnRefresh" title="Reload the cookie list">
+      <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>Refresh</span>
+    </button>
+    <span class="spacer"></span>
+    <button type="button" class="btn btn-danger btn-sm danger" id="btnDeleteAll" title="Delete all cookies for this site">
+      <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete all</span>
+    </button>
+  </div>
+
+  <div class="modal-overlay" id="addModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+      <h2 id="addModalTitle">Add cookie</h2>
+      <div class="cookie-field">
+        <label for="newName">Name</label>
+        <input type="text" id="newName" placeholder="session_id">
+      </div>
+      <div class="cookie-field">
+        <label for="newValue">Value</label>
+        <textarea id="newValue"></textarea>
+      </div>
+      <div class="cookie-field">
+        <label for="newDomain">Domain</label>
+        <input type="text" id="newDomain" placeholder="example.com or .example.com" title="A leading dot also sends the cookie to subdomains.">
+      </div>
+      <div class="cookie-field">
+        <label for="newPath">Path</label>
+        <input type="text" id="newPath" value="/">
+      </div>
+      <div class="modal-btns">
+        <button type="button" class="btn btn-secondary btn-cancel" id="modalCancel">Cancel</button>
+        <button type="button" class="btn btn-primary btn-save" id="modalSave">Add cookie</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,39 @@
+<div class="page" id="page-xdim">
+  <header class="page-head">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-sun-moon"/></svg>
+    <div class="page-head-text">
+      <h1 class="page-title">X Dim</h1>
+      <p class="page-sub" id="xdimStatus">Off</p>
+    </div>
+    <label class="switch" title="Dim theme on X">
+      <input type="checkbox" id="xdimToggle" aria-label="Dim theme on X">
+      <span class="slider"></span>
+    </label>
+  </header>
+  <div class="page-body">
+    <div class="card card-pad">
+      <div class="card-title" id="xdimThemeLabel">Theme<span class="swatch-name" id="xdimThemeName"></span></div>
+      <div class="swatches mt-2" role="group" aria-labelledby="xdimThemeLabel">
+        <button type="button" class="xdim-dot active" data-theme="dim" title="Dim" aria-label="Dim"></button>
+        <button type="button" class="xdim-dot" data-theme="slate" title="Slate" aria-label="Slate"></button>
+        <button type="button" class="xdim-dot" data-theme="jade" title="Jade" aria-label="Jade"></button>
+        <button type="button" class="xdim-dot" data-theme="plum" title="Plum" aria-label="Plum"></button>
+        <button type="button" class="xdim-dot" data-theme="dusk" title="Dusk" aria-label="Dusk"></button>
+        <button type="button" class="xdim-dot" data-theme="ember" title="Ember" aria-label="Ember"></button>
+        <button type="button" class="xdim-dot" data-theme="custom" title="Custom hue" aria-label="Custom hue"></button>
+      </div>
+      <div class="range-row xdim-custom-hue" id="xdimCustomHueSection">
+        <input type="range" id="xdimHueSlider" min="0" max="360" value="210" aria-label="Custom hue">
+        <span class="range-val" id="xdimHueVal">210°</span>
+      </div>
+    </div>
+
+    <div class="card xdim-preview" id="xdimPreview" aria-hidden="true">
+      <div class="xdim-preview-bar">Preview</div>
+      <div class="xdim-preview-tweet">
+        <div class="xdim-post-name">Holster <span class="xdim-post-handle">@holster_ext · 2h</span></div>
+        <div>Dimmed for evening reading: softer backgrounds, quieter text, same timeline.</div>
+      </div>
+    </div>
+  </div>
+</div>
