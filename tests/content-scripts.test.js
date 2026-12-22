@@ -537,6 +537,19 @@ test("jsonformat: numbers and repeated keys stay exactly as the page sent them",
   assert.equal(page.window.copied, expected, "Copy keeps them too");
 });
 
+test("jsonformat: Copy keeps extremely nested data without growing it out of proportion", async (t) => {
+  const depth = 20_000;
+  const source = "[".repeat(depth) + "1.10" + "]".repeat(depth);
+  const page = await inject(t, "chrome", "content/jsonformat.js", "https://api.example.com/nested", {
+    html: `<!doctype html><html><head></head><body><pre>${source}</pre></body></html>`,
+    setup: (window) => { window.navigator.clipboard = { writeText: async (text) => { window.copied = text; } }; },
+  });
+  page.window.document.querySelector(".sl-jf-toolbar button").click();
+  await settle();
+  assert.equal(page.window.copied.replace(/\s/g, ""), source);
+  assert.ok(page.window.copied.length < 10_000_000, `${page.window.copied.length} characters`);
+});
+
 test("jsonformat: brackets fold from the keyboard", async (t) => {
   const page = await inject(t, "chrome", "content/jsonformat.js", "https://api.example.com/k", {
     html: `<!doctype html><html><head></head><body><pre>{"a":[1,2]}</pre></body></html>`,

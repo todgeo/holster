@@ -90,11 +90,12 @@
     return root.entries[0].value;
   }
 
-  // Indented like JSON.stringify(value, null, 2), at any depth.
+  // Indented like JSON.stringify(value, null, 2). Past the depth limit lines stop
+  // moving right: 40 KB of nested brackets would otherwise become 800 MB of spaces.
   function prettyPrint(tokens) {
     const out = [];
     let depth = 0;
-    const newline = () => out.push("\n", "  ".repeat(depth));
+    const newline = () => out.push("\n", "  ".repeat(Math.min(depth, MAX_JSON_DEPTH)));
     tokens.forEach((token, index) => {
       if (token === "{" || token === "[") {
         out.push(token);
