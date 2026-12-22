@@ -8,7 +8,7 @@ edition-specific popup markup. Runtime code never sniffs the browser.
 ## Layout
 
 ```
-manifest/base.json          shared manifest (name, permissions, host access, CSP, popup, options page, tracker content script)
+manifest/base.json          shared manifest (name, permissions, host access, CSP, popup, options page)
 manifest/<target>.json      overlay per edition: chrome (service worker, incognito spanning, Chrome 121),
                             safari (service worker, Safari 26, optional cookies), zen (gecko id, Firefox 156, event page);
                             chrome also makes cookies, webRequest and contentSettings optional
@@ -182,19 +182,26 @@ storage into `scripting.registerContentScripts` registrations with ids
 - `perHost` with a gate (dark mode): gate on → all matches except hosts whose
   `darkmode_<host>` is false; gate off → only hosts whose `darkmode_<host>` is true.
 - `perHost` without a gate (Live CSS): only hosts with a non-empty `livecss_<host>`.
-- Hosts in `sl_paused_hosts` become `excludeMatches`.
+- `gate: { tracker: true }` (the Time Tracker's `time-tracker/content_scripts.js`):
+  registered while tracking is on (`__holster_tt4b_paused` is not true), an enabled limit
+  rule exists (`__holster_tt4b__LIMIT`) or a focus session is running or paused
+  (`__holster_tt4b_focus_active`, written by the tracker's focus service). The script also
+  enforces limits and focus blocking, so pausing tracking alone keeps it. It starts one
+  tracker per frame, so re-injection into a tab that still runs it counts no time twice.
+- Hosts in `sl_paused_hosts` become `excludeMatches`, except for rows with `ignorePause`
+  (the tracker keeps tracking where page tools are paused).
 
 It reconciles at the first background start of a browser session (marked in
 `storage.session` as `content_registry_synced`; a worker woken later in the same session
 skips it), on `runtime.onStartup`, and on changes of any gate key, per-host key or
 `sl_paused_hosts`, except Live CSS edits that keep a site's CSS non-empty (single flight:
-changes during a run cause one more pass). It reads only those keys (`storage.local.getKeys`
+changes during a run cause one more pass). Limit rule writes reconcile only when "any rule
+enabled" changes, not when the tracker records usage. It reads only those keys (`storage.local.getKeys`
 where available). It diffs against `getRegisteredContentScripts`, so it is idempotent across
 worker restarts, and injects (`insertCSS`, then `executeScript`) into already-open tabs that
 a changed registration newly covers; private, discarded and restricted tabs are skipped.
 Without `registerContentScripts` it keeps the registrations in session storage and injects
-from `webNavigation.onCommitted` instead. The Time Tracker's content script stays a static
-manifest entry.
+from `webNavigation.onCommitted` instead. No content script is a static manifest entry.
 
 ## Popup
 
@@ -272,7 +279,7 @@ Invariants (`scripts/lib/invariants.mjs`, build fails on any):
 - no `<all_urls>`, no `tabCapture`; the extension-page CSP equals `EXTENSION_PAGES_CSP`
   (`… connect-src 'none' …`) on every edition
 - Zen has no `service_worker`; Chrome/Safari have no `background.scripts`
-- only the Time Tracker is a static content script; every file of every content-table row
+- no static content scripts (all are registered at runtime); every file of every content-table row
   and every file the manifest references exists
 - Holster' own JS/HTML/JSON contains no blocking dialogs, no `navigator.userAgent`, no
   extension URL scheme literals, no AI/ACRCloud hosts, no legacy platform detection

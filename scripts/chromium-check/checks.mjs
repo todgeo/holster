@@ -227,6 +227,51 @@ export async function runChecks(b, { site, check }) {
     await pageTab.close();
   });
 
+  // ── Tracker script on demand ──
+  // Paused tracking with no limit rule or focus session unregisters the
+  // tracker's script; a focus session brings it back into open tabs, and
+  // resuming tracking never starts a second tracker in a tab that has one.
+  await section("Tracker on demand", async () => {
+    const registered = () => sw.eval(`chrome.scripting.getRegisteredContentScripts().then((list) => list.some((r) => r.id === "holster-tracker"))`);
+    const hasTracker = (p) => p.evalIsolated(ext, "globalThis.__holsterTrackerInjected === true");
+    const before = await b.page(url("/plain?gate=before"));
+    await sleep(600);
+    await set({ __holster_tt4b_paused: true });
+    await sleep(600);
+    const off = await registered();
+    const paused = await b.page(url("/plain?gate=paused"));
+    await sleep(800);
+    const pausedTracker = await hasTracker(paused);
+    check("on demand: paused tracking unregisters the tracker, new pages load without it", !off && !pausedTracker,
+      `registered ${off}, page has tracker ${pausedTracker}`);
+
+    const dash = await b.page(`chrome-extension://${ext}/time-tracker/static/app.html`);
+    const focus = (data) => dash.eval(`new Promise((resolve) => chrome.runtime.sendMessage({ namespace: "holster-time-tracker", code: "focus.action", data: ${JSON.stringify(data)} }, resolve))`);
+    const started = await focus({ action: "start", config: { method: "focus", policy: "block", cond: [], duration: 1500, allowDelay: true } });
+    await sleep(800);
+    const during = { registered: await registered(), injected: await hasTracker(paused),
+      flag: (await sw.eval(`chrome.storage.local.get("__holster_tt4b_focus_active")`)).__holster_tt4b_focus_active };
+    check("on demand: a focus session registers it and injects it into open tabs", started?.code === "success" && during.registered &&
+      during.injected && during.flag === true, JSON.stringify(during));
+    await focus("stop");
+    await sleep(800);
+    const after = await registered();
+    check("on demand: stopping the session unregisters it again", !after, `registered ${after}`);
+    await dash.close();
+    await paused.close();
+
+    await set({ __holster_tt4b_paused: false });
+    await sleep(800);
+    await b.send("Page.bringToFront", {}, before.sessionId);
+    await b.send("Emulation.setFocusEmulationEnabled", { enabled: true }, before.sessionId);
+    await resetProbe();
+    await sleep(12500);
+    const reports = (await probe()).codes["track.time"] || 0;
+    check("on demand: resuming in a tab that kept its tracker does not double the reports", (await registered()) && reports >= 1 && reports <= 3,
+      `${reports} reports in 12.5 s`);
+    await before.close();
+  });
+
   // ── Limit overlay (last: blocks site.test afterwards) ──
   await section("Limit overlay", async () => {
     const dash = await b.page(`chrome-extension://${ext}/time-tracker/static/app.html`);

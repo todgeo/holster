@@ -2,12 +2,12 @@
 
 // content-registry.js: dynamic registration from the built content table,
 // per-host / paused-host rules, injection into already-open tabs, single
-// flight, and the webNavigation fallback. Also: the build emits no static
-// content scripts except the Time Tracker's.
+// flight, the webNavigation fallback and the Time Tracker's gate. Also: the
+// build emits no static content scripts.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
-const { readDist, ensureBuilt, event, features, TARGETS } = require("./helpers/extension.js");
+const { readDist, readRoot, ensureBuilt, event, features, TARGETS } = require("./helpers/extension.js");
 
 ensureBuilt();
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -97,14 +97,12 @@ function loadRegistry(target, { data = {}, tabs = [], native = true, failTabs = 
 
 const ids = (registered) => [...registered.keys()].sort();
 
-test("the build registers feature scripts dynamically: only the tracker stays static", async () => {
+test("the build registers every content script dynamically, the tracker's included", async () => {
   const { DYNAMIC_CONTENT_SCRIPTS } = await features();
   assert.equal(DYNAMIC_CONTENT_SCRIPTS, true);
   for (const target of TARGETS) {
     const manifest = JSON.parse(readDist(target, "manifest.json"));
-    assert.deepEqual(manifest.content_scripts, [{
-      matches: WEB, js: ["time-tracker/content_scripts.js"], run_at: "document_start",
-    }], target);
+    assert.equal(manifest.content_scripts, undefined, target);
     assert.ok(manifest.permissions.includes("scripting"), target);
     const context = {};
     new Function("globalThis", readDist(target, "engine.js"))(context);
@@ -125,8 +123,11 @@ test("dark mode ships its stylesheet in the content table (chrome, zen)", () => 
 test("defaults register the default-on features with stable ids", async () => {
   const chrome = loadRegistry("chrome");
   await chrome.registry.reconcile();
-  assert.deepEqual(ids(chrome.registered), ["gmaps", "jsonformat", "nocookie", "speed", "unhook", "viewimage", "xunhook"]
+  assert.deepEqual(ids(chrome.registered), ["gmaps", "jsonformat", "nocookie", "speed", "tracker", "unhook", "viewimage", "xunhook"]
     .map((id) => `holster-${id}`));
+  assert.deepEqual(plain(chrome.registered.get("holster-tracker")), {
+    id: "holster-tracker", matches: WEB, js: ["time-tracker/content_scripts.js"], runAt: "document_start", allFrames: false,
+  });
   const speed = chrome.registered.get("holster-speed");
   assert.equal(speed.allFrames, true);
   assert.equal(speed.runAt, "document_start");
@@ -136,10 +137,10 @@ test("defaults register the default-on features with stable ids", async () => {
 
   const zen = loadRegistry("zen");
   await zen.registry.reconcile();
-  assert.deepEqual(ids(zen.registered), ["gmaps", "nocookie", "speed", "unhook", "xunhook"].map((id) => `holster-${id}`));
+  assert.deepEqual(ids(zen.registered), ["gmaps", "nocookie", "speed", "tracker", "unhook", "xunhook"].map((id) => `holster-${id}`));
   const safari = loadRegistry("safari");
   await safari.registry.reconcile();
-  assert.deepEqual(ids(safari.registered), ["gmaps", "jsonformat", "nocookie", "speed", "unhook", "xunhook"].map((id) => `holster-${id}`));
+  assert.deepEqual(ids(safari.registered), ["gmaps", "jsonformat", "nocookie", "speed", "tracker", "unhook", "xunhook"].map((id) => `holster-${id}`));
   assert.deepEqual(chrome.calls.diagnostics, []);
 });
 
@@ -262,8 +263,8 @@ test("first registration injects into open tabs and honours allFrames", async ()
   const { registry, calls } = loadRegistry("zen", { tabs });
   await registry.reconcile();
   const byTab = (tabId) => calls.executeScript.filter((call) => call.target.tabId === tabId).map((call) => call.files.at(-1)).sort();
-  assert.deepEqual(byTab(1), ["content/nocookie.js", "content/unhook.js", "content/vsc.js"]);
-  assert.deepEqual(byTab(2), ["content/nocookie.js", "content/vsc.js"]);
+  assert.deepEqual(byTab(1), ["content/nocookie.js", "content/unhook.js", "content/vsc.js", "time-tracker/content_scripts.js"]);
+  assert.deepEqual(byTab(2), ["content/nocookie.js", "content/vsc.js", "time-tracker/content_scripts.js"]);
   const speed = calls.executeScript.find((call) => call.files.at(-1) === "content/vsc.js");
   assert.equal(speed.target.allFrames, true);
 });
@@ -295,6 +296,7 @@ test("without registerContentScripts the registry injects from webNavigation.onC
     [1, 0, "content/jsonformat.js"],
     [1, 0, "content/nocookie.js"],
     [1, 0, "content/vsc.js"],
+    [1, 0, "time-tracker/content_scripts.js"],
     [1, 7, "content/vsc.js"],
   ]);
 });
@@ -350,4 +352,69 @@ test("editing Live CSS does not reconcile; adding or clearing a site's CSS does"
   change(undefined, "p {}");
   await tick(); await tick();
   assert.equal(calls.getRegistered, before + 2, "new CSS registers the site");
+});
+
+const LIMIT = "__holster_tt4b__LIMIT";
+const rule = (enabled, usage = {}) => ({ i: 1, n: "News", c: ["news.example"], t: 600, e: enabled, l: false, ad: false, r: usage });
+
+test("the tracker ignores paused hosts and stays while tracking, a limit rule or a focus session needs it", async () => {
+  const tabs = [{ id: 1, url: "https://news.example/" }, { id: 2, url: "https://secret.example/", incognito: true }];
+  for (const target of TARGETS) {
+    const { registry, registered, setLocal, calls } = loadRegistry(target, { data: { sl_paused_hosts: ["news.example"] }, tabs });
+    await registry.reconcile();
+    assert.equal("excludeMatches" in registered.get("holster-tracker"), false, `${target}: tracking continues on paused hosts`);
+    assert.deepEqual(plain(registered.get("holster-speed").excludeMatches), ["*://news.example/*"], target);
+    const tracker = () => registered.has("holster-tracker");
+
+    await setLocal({ __holster_tt4b_paused: true });
+    assert.equal(tracker(), false, `${target}: tracking paused, nothing else needs the script`);
+    await setLocal({ [LIMIT]: { 1: rule(false) } });
+    assert.equal(tracker(), false, `${target}: a disabled rule blocks nothing`);
+
+    calls.executeScript.length = 0;
+    await setLocal({ [LIMIT]: { 1: rule(true) } });
+    assert.ok(tracker(), `${target}: an enabled limit rule`);
+    assert.deepEqual(calls.executeScript, [{ target: { tabId: 1, allFrames: false }, files: ["time-tracker/content_scripts.js"] }],
+      `${target}: open tabs get the script, private tabs do not`);
+    await setLocal({ [LIMIT]: {} });
+    assert.equal(tracker(), false, target);
+
+    await setLocal({ __holster_tt4b_focus_active: true });
+    assert.ok(tracker(), `${target}: a running or paused focus session`);
+    await setLocal({ __holster_tt4b_focus_active: false });
+    assert.equal(tracker(), false, target);
+    await setLocal({ __holster_tt4b_paused: false });
+    assert.ok(tracker(), `${target}: tracking resumed`);
+    assert.deepEqual(calls.diagnostics, [], target);
+  }
+});
+
+test("limit usage updates do not reconcile; enabling or removing the last enabled rule does", async () => {
+  const { registry, chrome, calls, registered } = loadRegistry("chrome", {
+    data: { __holster_tt4b_paused: true, [LIMIT]: { 1: rule(true) } },
+  });
+  await registry.reconcile();
+  assert.ok(registered.has("holster-tracker"));
+  const before = calls.getRegistered;
+  const change = (oldValue, newValue) => chrome.storage.onChanged.fire({ [LIMIT]: { oldValue, newValue } }, "local");
+  change({ 1: rule(true) }, { 1: rule(true, { 20261222: { m: 60000, c: 3 } }) });
+  await tick(); await tick();
+  assert.equal(calls.getRegistered, before, "time spent on a limited site changes no registration");
+  change({ 1: rule(true) }, { 1: rule(false) });
+  await tick(); await tick();
+  assert.equal(calls.getRegistered, before + 1, "disabling the only rule reconciles");
+});
+
+test("the tracker script guards against a second instance and publishes focus sessions", () => {
+  const index = readRoot("vendor/time-tracker-4-browser/src/content-script/index.ts");
+  const guard = index.indexOf("if (getOrSetFlag()) return");
+  assert.ok(guard > 0 && guard < index.indexOf("new NormalTracker("), "the injection guard runs before the tracker starts");
+  assert.equal(index.split("if (getOrSetFlag())").length - 1, 1, "one guard");
+  const holder = readRoot("vendor/time-tracker-4-browser/src/background/service/focus/holder.ts");
+  assert.match(holder, /const FOCUS_ACTIVE_KEY = '__holster_tt4b_focus_active'/);
+  for (const method of ["async #init()", "async start(", "async stop()", "async #handleAlarmTick()"]) {
+    const body = holder.slice(holder.indexOf(method), holder.indexOf("\n    }\n", holder.indexOf(method)));
+    assert.match(body, /#publishAlive\(\)/, method);
+  }
+  for (const target of TARGETS) assert.match(readDist(target, "time-tracker/background.js"), /__holster_tt4b_focus_active/, target);
 });

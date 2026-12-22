@@ -36,11 +36,17 @@ const calcAlarmWhen = (session: tt4b.focus.Session | undefined): number | null =
 
 type OnTick = (session: tt4b.focus.Session) => Promise<void>
 
+// Holster: whether a session is running or paused, in storage.local. Holster's
+// content registry keeps the tracker's content script (which blocks sites
+// during a session) registered while this is true, even if tracking is paused.
+const FOCUS_ACTIVE_KEY = '__holster_tt4b_focus_active'
+
 class FocusHolder {
     #session: tt4b.focus.Session | undefined = undefined
     #popup: tt4b.ui.PopupMenu | undefined = undefined
     #initialized: boolean = false
     #onTick: OnTick | undefined = undefined
+    #publishedAlive: boolean | undefined = undefined
 
     constructor() {
         void this.#init()
@@ -62,6 +68,20 @@ class FocusHolder {
         this.#popup = meta.popup
 
         this.#initialized = true
+        await this.#publishAlive()
+    }
+
+    async #publishAlive(): Promise<void> {
+        const alive = !!this.#session && isAlive(this.#session)
+        try {
+            // The worker restarts often; read what an earlier run stored first.
+            this.#publishedAlive ??= (await chrome.storage.local.get(FOCUS_ACTIVE_KEY))[FOCUS_ACTIVE_KEY] === true
+            if (alive === this.#publishedAlive) return
+            await chrome.storage.local.set({ [FOCUS_ACTIVE_KEY]: alive })
+            this.#publishedAlive = alive
+        } catch (e) {
+            console.warn('Failed to publish the focus session state', e)
+        }
     }
 
     async #handleAlarmTick(): Promise<void> {
@@ -81,6 +101,7 @@ class FocusHolder {
             session.logs.push({ action: 'finish', ts: now, phase: 'focus' })
             await db.save(session)
             await alarmManager.remove(ALARM_NAME)
+            await this.#publishAlive()
         } else if (method === 'pomodoro') {
             const realDuration = phase === 'focus' ? duration : breakDur
             if (realDuration && currentDuration < realDuration * MILL_PER_SECOND) {
@@ -123,6 +144,7 @@ class FocusHolder {
             logs: [{ action: 'start', ts: now, phase: 'focus' }],
         }
         await db.add(this.#session)
+        await this.#publishAlive()
 
         await alarmManager.remove(ALARM_NAME)
         await this.#startNewAlarm()
@@ -156,6 +178,7 @@ class FocusHolder {
     async stop(): Promise<void> {
         if (!this.#session) return
         await stop(this.#session)
+        await this.#publishAlive()
 
         await alarmManager.remove(ALARM_NAME)
     }

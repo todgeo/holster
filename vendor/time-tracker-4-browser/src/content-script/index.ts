@@ -32,6 +32,11 @@ function getOrSetFlag(): boolean {
 async function main() {
     // Private tabs can use the rest of Holster without starting the tracker.
     if (chrome.extension?.inIncognitoContext) return
+    // Holster: one tracker per frame. Holster's content registry injects this
+    // script into open tabs when tracking, a limit rule or a focus session
+    // turns it on, and a tab can still run the instance from before it was
+    // turned off; a second NormalTracker would report the same time twice.
+    if (getOrSetFlag()) return
     const dispatcher = new Dispatcher()
     await audible.init(dispatcher)
     const limitState = new LimitState()
@@ -45,9 +50,6 @@ async function main() {
         onPause: () => trySendMsg2Runtime('cs.trackingPauseChanged', true),
     }).init(limitState)
     new OptionalTracker().init()
-
-    // Execute only one time for each dom
-    if (getOrSetFlag()) return
 
     await initLocale()
     await processLimit(limitState, dispatcher)

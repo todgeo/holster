@@ -15,7 +15,9 @@ test("all browser manifests expose one full-page tracker dashboard", () => {
     assert.equal(data.manifest_version, 3, file);
     assert.equal(data.incognito, target === "chrome" ? "spanning" : "not_allowed", file);
     assert.equal(data.options_ui.page, "time-tracker/static/app.html", file);
-    assert.ok(data.content_scripts.some((entry) => entry.js?.includes("time-tracker/content_scripts.js")), file);
+    const table = {};
+    new Function("globalThis", readDist(target, "background/content-table.js"))(table);
+    assert.ok(table.HolsterContentTable.some((row) => row.files.includes("time-tracker/content_scripts.js")), file);
     assert.equal(JSON.stringify(data).includes("blocked.html"), false, file);
     assert.equal(JSON.stringify(data).includes("focus-core.js"), false, file);
   }

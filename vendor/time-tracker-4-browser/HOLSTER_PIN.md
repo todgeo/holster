@@ -32,6 +32,11 @@ Holster keeps this source isolated and applies a small local integration patch:
   the once-a-minute option poll from every tab.
 - deduplicate toolbar badge writes per tab and for the global focus badge, retry failed
   writes, and invalidate tab badge entries on navigation or tab removal.
+- content scripts: start one tracker per frame (the injection guard runs before
+  `NormalTracker`), because Holster's content registry re-injects the script into open
+  tabs when it turns back on; publish whether a focus session is alive as
+  `__holster_tt4b_focus_active` in `storage.local`, so the registry keeps the script
+  while a session can block sites.
 - `.gitignore`: `dist*` is anchored to the root so `src/**/Distribution/` is kept,
   and `package-lock.json` is committed so `npm ci` works from a clone.
 - the limit overlay's message bridge trusts the extension's real origin

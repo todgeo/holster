@@ -4,6 +4,8 @@
 
 - X Reply is now off by default. If you used it, switch it on again in its panel.
 - Fix View Image re-adding its button five times a second while a Google Images preview was open.
+- Load the Time & Focus page script only while tracking is on, a limit rule is enabled or a focus
+  session is running, instead of on every page.
 
 ## 2.3.1 (2026-12-21)
 

@@ -15,13 +15,6 @@
   "options_ui": {
     "page": "time-tracker/static/app.html"
   },
-  "content_scripts": [
-    {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["time-tracker/content_scripts.js"],
-      "run_at": "document_start"
-    }
-  ],
   "icons": {
     "16": "icon16.png",
     "48": "icon48.png",

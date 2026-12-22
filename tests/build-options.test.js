@@ -38,12 +38,15 @@ test("the build reads HOLSTER_ZEN_UPDATE_URL for the Zen target only", () => {
   assert.match(source, /updateUrl: target === "zen" \? process\.env\.HOLSTER_ZEN_UPDATE_URL : undefined/);
 });
 
-test("the invariant check rejects static feature content scripts when registration is dynamic", async () => {
+test("the invariant check rejects static content scripts when registration is dynamic", async () => {
   const { checkInvariants } = await import(path.join(root, "scripts/lib/invariants.mjs"));
   const out = path.join(root, "dist", "zen-extension");
   const manifest = JSON.parse(readDist("zen", "manifest.json"));
   await checkInvariants(out, "zen", manifest);
   const withStatic = structuredClone(manifest);
-  withStatic.content_scripts.push({ matches: ["https://*/*"], js: ["engine.js", "content/common.js", "content/nocookie.js"] });
-  await assert.rejects(checkInvariants(out, "zen", withStatic), /static content scripts besides the tracker/);
+  withStatic.content_scripts = [{ matches: ["https://*/*"], js: ["engine.js", "content/common.js", "content/nocookie.js"] }];
+  await assert.rejects(checkInvariants(out, "zen", withStatic), /static content scripts with dynamic registration/);
+  const staticTracker = structuredClone(manifest);
+  staticTracker.content_scripts = [{ matches: ["https://*/*"], js: ["time-tracker/content_scripts.js"], run_at: "document_start" }];
+  await assert.rejects(checkInvariants(out, "zen", staticTracker), /time-tracker\/content_scripts\.js/);
 });

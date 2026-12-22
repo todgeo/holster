@@ -2,8 +2,8 @@
 
 // Runtime registration of feature content scripts from
 // globalThis.HolsterContentTable (background/content-table.js), so a page
-// only receives the scripts of features that are enabled for it. The Time
-// Tracker's content script stays a static manifest entry.
+// only receives the scripts of features that are enabled for it, the Time
+// Tracker's included.
 //
 // Rules (one registration per table row, id "holster-<row id>"):
 // - gate { key, default }: the row is registered only while the stored
@@ -13,7 +13,10 @@
 //   `<prefix><host>` is true.
 // - perHost without a gate (Live CSS): only hosts whose `<prefix><host>` is a
 //   non-empty string.
-// - Hosts in `sl_paused_hosts` are added to excludeMatches.
+// - gate { tracker: true } (the Time Tracker): registered while tracking is
+//   on, an enabled limit rule exists or a focus session is running or paused.
+// - Hosts in `sl_paused_hosts` are added to excludeMatches, except for rows
+//   with ignorePause (the tracker keeps tracking on paused hosts).
 // Reconciled at every background start, at browser startup and whenever one of
 // those keys changes. Rows that become active for an already-open tab are
 // injected into it (CSS + JS, honouring allFrames; private tabs and injection
@@ -76,8 +79,26 @@
   }
 
   // ── Desired state ──
+  // The Time Tracker writes these: the tracking pause (popup switch), whether
+  // a focus session is alive, and its limit rules ({ [id]: { e: enabled, … } }).
+  const TRACKER_PAUSED_KEY = "__holster_tt4b_paused";
+  const TRACKER_FOCUS_KEY = "__holster_tt4b_focus_active";
+  const TRACKER_LIMIT_KEY = "__holster_tt4b__LIMIT";
+  const TRACKER_KEYS = [TRACKER_PAUSED_KEY, TRACKER_FOCUS_KEY, TRACKER_LIMIT_KEY];
+  const usesTrackerGate = table.some((row) => row.gate?.tracker === true);
+
+  function hasEnabledLimit(rules) {
+    return !!rules && typeof rules === "object" &&
+      Object.values(rules).some((rule) => !!rule && typeof rule === "object" && rule.e !== false);
+  }
+
+  function trackerNeeded(data) {
+    return data[TRACKER_PAUSED_KEY] !== true || data[TRACKER_FOCUS_KEY] === true || hasEnabledLimit(data[TRACKER_LIMIT_KEY]);
+  }
+
   function gateOn(row, data) {
     if (!row.gate) return true;
+    if (row.gate.tracker === true) return trackerNeeded(data);
     const value = data[row.gate.key];
     return typeof value === "boolean" ? value : row.gate.default === true;
   }
@@ -119,7 +140,7 @@
       matches = gateOn(row, data) ? [...row.matches] : [];
     }
     if (!matches.length) return null;
-    exclude.push(...paused.filter((host) => rowCoversHost(matches, host)).map(hostPattern));
+    if (!row.ignorePause) exclude.push(...paused.filter((host) => rowCoversHost(matches, host)).map(hostPattern));
     return {
       id: `${ID_PREFIX}${row.id}`,
       matches,
@@ -311,15 +332,18 @@
   }
 
   function relevantKey(key) {
-    return key === PAUSED_KEY ||
+    return key === PAUSED_KEY || (usesTrackerGate && TRACKER_KEYS.includes(key)) ||
       table.some((row) => key === row.gate?.key || (row.perHost && key.startsWith(row.perHost.prefix)));
   }
 
   // Live CSS is registered for a host while its CSS is non-empty; editing the
   // CSS (the popup saves while you type) changes no registration.
   const hasCss = (value) => typeof value === "string" && value.trim() !== "";
+  // The limit rules also hold each rule's daily usage, which the tracker
+  // updates while you browse; only a change in "any rule enabled" matters.
   function relevantChange(key, change) {
     if (!relevantKey(key)) return false;
+    if (key === TRACKER_LIMIT_KEY) return hasEnabledLimit(change?.oldValue) !== hasEnabledLimit(change?.newValue);
     const cssRow = table.find((row) => row.perHost && !row.gate && key.startsWith(row.perHost.prefix));
     return !cssRow || hasCss(change?.oldValue) !== hasCss(change?.newValue);
   }

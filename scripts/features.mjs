@@ -110,7 +110,8 @@ const ALL = ["chrome", "safari", "zen"];
  *   background: [...] | { default?: [...], <target>?: [...] },  // background modules
  *                             // (src-relative); the per-target form works like permissions
  *   content: [ { id, files, css?, matches, excludeMatches?, runAt, allFrames,
- *                gate: { key, default } | null, perHost?: { prefix } } ],
+ *                gate: { key, default } | { tracker: true } | null, perHost?: { prefix },
+ *                ignorePause? } ],   // ignorePause: not excluded on paused hosts
  *   assets?: [...],           // other packaged files the background injects on demand
  *                             // (scripting.insertCSS({ files })), e.g. content/nocookie.css
  * }
@@ -124,8 +125,19 @@ export const FEATURES = Object.freeze([
     permissions: {},
     popup: popup("focus", "everyday"),
     background: [],
-    // time-tracker/content_scripts.js is a static entry in manifest/base.json.
-    content: [],
+    // The Time Tracker's script tracks time, enforces site limits and blocks
+    // sites during focus sessions, so it is registered while any of those can
+    // act (see TRACKER_GATE in background/content-registry.js). It keeps
+    // running on hosts where page tools are paused.
+    content: [Object.freeze({
+      id: "tracker",
+      files: Object.freeze(["time-tracker/content_scripts.js"]),
+      matches: WEB_MATCHES,
+      runAt: "document_start",
+      allFrames: false,
+      gate: Object.freeze({ tracker: true }),
+      ignorePause: true,
+    })],
   },
   {
     id: "tabcleaner",

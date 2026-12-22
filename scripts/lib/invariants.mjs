@@ -41,11 +41,10 @@ export async function checkInvariants(outDir, target, manifest) {
   if (target !== "zen" && manifest.background?.scripts) problems.push(`${target} manifest has background.scripts`);
 
   if (DYNAMIC_CONTENT_SCRIPTS) {
-    // Feature scripts are registered by background/content-registry.js; only
-    // the Time Tracker stays static.
+    // background/content-registry.js registers every content script, the Time
+    // Tracker's included; a static copy would run beside the registered one.
     const staticFiles = (manifest.content_scripts || []).flatMap((entry) => [...(entry.js || []), ...(entry.css || [])]);
-    const foreign = staticFiles.filter((file) => !file.startsWith("time-tracker/"));
-    if (foreign.length) problems.push(`static content scripts besides the tracker: ${foreign.join(", ")}`);
+    if (staticFiles.length) problems.push(`static content scripts with dynamic registration: ${staticFiles.join(", ")}`);
     const context = {};
     new Function("globalThis", await readFile(resolve(outDir, "background/content-table.js"), "utf8"))(context);
     for (const row of context.HolsterContentTable || []) {

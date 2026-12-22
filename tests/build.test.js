@@ -87,13 +87,13 @@ test("engine.js and the content table encode the feature table", async () => {
     const table = context.HolsterContentTable;
     assert.deepEqual(table.map((entry) => entry.id), featuresFor(target).flatMap((feature) => feature.content.map((entry) => entry.id)));
     for (const entry of table) {
-      assert.deepEqual(entry.files.slice(0, 2), ["engine.js", "content/common.js"], entry.id);
+      // The Time Tracker's script is self-contained; Holster's own scripts share the prelude.
+      if (entry.id !== "tracker") assert.deepEqual(entry.files.slice(0, 2), ["engine.js", "content/common.js"], entry.id);
       assert.equal(entry.matches.includes("<all_urls>"), false, entry.id);
     }
     if (!DYNAMIC_CONTENT_SCRIPTS) {
       const scripts = manifests[target].content_scripts;
-      assert.deepEqual(scripts[0].js, ["time-tracker/content_scripts.js"], target);
-      assert.deepEqual(scripts.slice(1).map((entry) => entry.js), table.map((entry) => entry.files), target);
+      assert.deepEqual(scripts.map((entry) => entry.js), table.map((entry) => entry.files), target);
     }
   }
   assert.equal(TARGET_FLAGS.zen.nocookieRejectOnlyForced, true);
@@ -116,8 +116,8 @@ test("each edition ships exactly the files its features need", async () => {
       manifests[target].action.default_popup,
       ...Object.values(manifests[target].icons),
       ...(manifests[target].background.scripts || [manifests[target].background.service_worker]),
-      ...manifests[target].content_scripts.flatMap((entry) => [...entry.js, ...(entry.css || [])]),
-      "time-tracker/static/app.html", "time-tracker/static/limit.html", "time-tracker/static/popup.html", "time-tracker/INTEGRATION.json",
+      ...(manifests[target].content_scripts || []).flatMap((entry) => [...entry.js, ...(entry.css || [])]),
+      "time-tracker/content_scripts.js", "time-tracker/static/app.html", "time-tracker/static/limit.html", "time-tracker/static/popup.html", "time-tracker/INTEGRATION.json",
       "LICENSE", "THIRD_PARTY_NOTICES.txt", "PRIVACY.md", "time-tracker/LICENSE", "time-tracker/LICENSE_ANTI_996",
     ]) assert.ok(files.includes(reference), `${target}: ${reference}`);
     for (const absent of ["platform-config.js", "zen-target.js", "settings-core.js", "popup.js", "focus-core.js", "blocked.html", ".DS_Store"]) {

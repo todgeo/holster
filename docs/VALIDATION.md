@@ -65,10 +65,11 @@ video badges for late, removed and off-screen players and none in video-less ifr
 CSS applied under a strict CSP without a page stylesheet, edited, paused, re-applied after
 navigation and cleared; cookie-banner hiding without DOM styles; tracker sender policy,
 fixed-ID URLs blocked and the overlay reachable only through its dynamic URL, SPA route
-changes via the Navigation API, about one time report per 5 s; dark mode off in
-fullscreen; popup permission states; the daily-limit overlay rendering through its
-message bridge. Last run: 33/33 headless on Helium (Chromium 158.0.8127.88, the engine of
-Ardia 0.2.49) on 2026-11-27. Google Chrome ignores `--load-extension` (137+) and Ardia hands a
+changes via the Navigation API, about one time report per 5 s; the tracker script
+unregistered while tracking is paused, brought back into open tabs by a focus session and
+never doubled on resume; dark mode off in fullscreen; popup permission states; the
+daily-limit overlay rendering through its message bridge. Last run: 38/38 headless on
+Helium (Chromium 159.0.8154.112) on 2026-12-22. Google Chrome ignores `--load-extension` (137+) and Ardia hands a
 second launch to its running instance, so neither can host this run; their engine is the
 same.
 
