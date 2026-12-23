@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.1 (2026-12-23)
 
 - YouTube Unhook no longer hides YouTube's whole left menu. YouTube now keeps every entry in one
   section, which the homepage part was hiding; it hides the Home and Explore entries one by one instead.
