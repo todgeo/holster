@@ -128,6 +128,23 @@ test("YouTube Unhook hides Shorts navigation entries and shelves", async (t) => 
   assert.match(css, /ytd-rich-shelf-renderer\[is-shorts\]/);
 });
 
+test("YouTube Unhook hides Home and Explore entries one by one, never the whole menu", async (t) => {
+  const entry = (title, href) => `<ytd-guide-entry-renderer><a title="${title}" href="${href}">${title}</a></ytd-guide-entry-renderer>`;
+  const hidden = ["Home", "Music", "Gaming", "Sports", "YouTube Music", "YouTube Kids"];
+  const kept = ["You", "History", "Playlists", "Subscriptions", "A channel"];
+  // YouTube's current layout: every entry in one section.
+  const { window, document } = await page(t, "chrome", "content/unhook.js", "https://www.youtube.com/feed/subscriptions", {
+    html: `<!doctype html><html><head></head><body><ytd-guide-renderer><div id="sections"><ytd-guide-section-renderer><div id="items">${
+      [...kept, ...hidden].map((title) => entry(title, "/x")).join("")}</div></ytd-guide-section-renderer></div></ytd-guide-renderer></body></html>`,
+  });
+  const display = (el) => window.getComputedStyle(el).display;
+  const link = (title) => document.querySelector(`a[title="${title}"]`).parentElement;
+  assert.notEqual(display(document.querySelector("ytd-guide-section-renderer")), "none", "the section holding the menu stays");
+  for (const title of hidden) assert.equal(display(link(title)), "none", title);
+  for (const title of kept) assert.notEqual(display(link(title)), "none", title);
+  assert.doesNotMatch(document.getElementById("sl-unhook").textContent, /ytd-guide-section-renderer/);
+});
+
 // A watch page with one chat frame; the toggle button flips [collapsed] like YouTube's.
 // `player`: null (no player yet), "loading", "recorded" or "live" (time display marked .ytp-live).
 async function chatPage(t, { src, player = null, collapsed = false, data = {} }) {

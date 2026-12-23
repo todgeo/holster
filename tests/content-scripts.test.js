@@ -596,6 +596,56 @@ test("xdim: theme and hue change live, nothing is written to website storage", a
   assert.equal(page.document.querySelector('meta[name="theme-color"]'), null, "the theme-color meta it created is removed");
 });
 
+test("xdim: follows X's own theme from html[data-theme] and from the older body.LightsOut", async (t) => {
+  const url = "https://x.com/home";
+  const file = "content/xdim.js";
+  const html = (theme) => `<!doctype html><html data-theme="${theme}"><head></head><body></body></html>`;
+  const dimmed = (page) => page.document.documentElement.classList.contains("x-dim-active");
+  const setTheme = async (page, theme) => {
+    page.document.documentElement.setAttribute("data-theme", theme);
+    await settle();
+  };
+  const system = (dark) => (w) => { w.matchMedia = () => ({ matches: dark }); };
+
+  const page = await inject(t, "chrome", file, url, { html: html("dark"), data: { xdim_enabled: true } });
+  assert.equal(dimmed(page), true, "dark");
+  await setTheme(page, "light");
+  assert.equal(dimmed(page), false, "switched to light");
+  assert.equal(page.document.querySelector('meta[name="theme-color"]'), null, "theme-color restored");
+  page.document.body.append(page.document.createElement("div"));
+  await settle();
+  assert.equal(dimmed(page), false, "new content does not bring it back");
+  await setTheme(page, "dark");
+  assert.equal(dimmed(page), true, "switched back to dark");
+
+  // Switched on from the popup while X is light: waits for the dark theme.
+  const light = await inject(t, "chrome", file, url, { html: html("light"), data: { xdim_enabled: false } });
+  await light.set({ xdim_enabled: true });
+  assert.equal(dimmed(light), false, "light X is left alone");
+  await setTheme(light, "dark");
+  assert.equal(dimmed(light), true);
+
+  // At document_start X has not set its theme yet: the system theme decides until it does.
+  const early = await inject(t, "chrome", file, url, { data: { xdim_enabled: true }, phase: "start", setup: system(false) });
+  await early.finish();
+  assert.equal(dimmed(early), false, "light system, theme unknown");
+  await setTheme(early, "dark");
+  assert.equal(dimmed(early), true, "dark X on a light system");
+  const earlyDark = await inject(t, "chrome", file, url, { data: { xdim_enabled: true }, phase: "start", setup: system(true) });
+  assert.equal(dimmed(earlyDark), true, "dark system, theme unknown");
+  await earlyDark.finish();
+  await setTheme(earlyDark, "light");
+  assert.equal(dimmed(earlyDark), false, "light X on a dark system");
+
+  const older = await inject(t, "chrome", file, url, {
+    html: '<!doctype html><html><head></head><body class="LightsOut"></body></html>', data: { xdim_enabled: true },
+  });
+  assert.equal(dimmed(older), true, "LightsOut");
+  older.document.body.className = "";
+  await settle();
+  assert.equal(dimmed(older), false, "LightsOut removed");
+});
+
 test("xdim: inline black surfaces are matched by CSS; only .jf-element is inspected", async (t) => {
   const html = '<!doctype html><html><head><style>.jf-element.black { background-color: rgb(0, 0, 0); }</style></head><body class="LightsOut">' +
     '<div id="inline" style="background-color: rgb(0, 0, 0);"></div><div id="half" style="background-color: rgba(0, 0, 0, 0.5);"></div>' +

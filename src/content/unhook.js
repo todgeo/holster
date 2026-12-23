@@ -47,14 +47,15 @@
     ytd-feed-filter-chip-bar-renderer {
       display: none !important;
     }
-    /* Home and Explore entries in the menu */
+    /* Home and Explore entries in the menu. One by one: YouTube puts the whole
+       menu in a single section, so hiding a section can hide everything. */
     ytd-guide-entry-renderer:has(a[title="Home"]),
     ytd-mini-guide-entry-renderer:has(a[title="Home"]),
-    ytd-guide-section-renderer:has(a[title="Music"]),
-    ytd-guide-section-renderer:has(a[title="Gaming"]),
-    ytd-guide-section-renderer:has(a[title="Sports"]),
-    ytd-guide-section-renderer:has(a[title="YouTube Music"]),
-    ytd-guide-section-renderer:has(a[title="YouTube Kids"]),
+    ytd-guide-entry-renderer:has(a[title="Music"]),
+    ytd-guide-entry-renderer:has(a[title="Gaming"]),
+    ytd-guide-entry-renderer:has(a[title="Sports"]),
+    ytd-guide-entry-renderer:has(a[title="YouTube Music"]),
+    ytd-guide-entry-renderer:has(a[title="YouTube Kids"]),
     ytd-guide-entry-renderer:has(a[title="Report history"]),
     #footer.ytd-guide-renderer,
     ytd-guide-renderer #footer,

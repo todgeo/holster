@@ -76,7 +76,7 @@ Every redirect hop the current tab took to reach its page, with status codes (30
 Dark mode for any website by CSS inversion, applied from the first paint. Per-site or global, with adjustable brightness. Images and videos are re-inverted. Sites that are already dark are detected and left alone (switch "Skip sites that are already dark" off to invert them anyway). The inversion pauses while something is fullscreen, so fullscreen video plays without the extra GPU work.
 
 ### 𝕏 X Dim, X Unhook, X Reply
-X Dim (Chrome): a custom dim theme for X/Twitter with seven palettes or a custom hue. X Unhook: hides Explore and the sidebar panels. X Reply (Chrome, off by default): when you start a post, selects "Accounts you follow and who they follow" as the reply audience. It matches the English X interface.
+X Dim (Chrome): a custom dim theme for X/Twitter with seven palettes or a custom hue; it applies while X uses its dark theme. X Unhook: hides Explore and the sidebar panels. X Reply (Chrome, off by default): when you start a post, selects "Accounts you follow and who they follow" as the reply audience. It matches the English X interface.
 
 ### ⚡ JS Toggle
 Turn JavaScript off for the current site; the page reloads. Chrome uses the browser's per-site JavaScript setting and asks for permission to change it the first time you use the switch. Safari, Firefox and Zen block scripts with a `Content-Security-Policy: script-src 'none'` response header rule, so `<noscript>` content does not appear there; if the browser refuses such rules, the page says so.

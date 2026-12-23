@@ -58,7 +58,7 @@ function buildThemeCSS() {
     --xdm-text: ${p.text};
     --xdm-border: ${p.border};
   }
-  html.${DIM_CLASS} body.LightsOut {
+  html.${DIM_CLASS} body {
     --color: var(--xdm-text);
     --border: ${p.borderRaw};
     --input: ${p.borderRaw};
@@ -266,40 +266,53 @@ function removeDim() {
   }
 }
 
-// ── System Theme Sync ─────────────────────────────────────────────
+// ── X Theme Sync ──────────────────────────────────────────────────
 
-let _bodyObserver;
+let _themeObserver;
+let _bodyObserved = false;
 let _suspendedForLight = false;
-let _seenLightsOut = false;
+let _seenDark = false;
+
+// X writes its theme to <html data-theme> once its script runs; older versions
+// marked the dark theme with body.LightsOut. "" until either one shows up.
+function xTheme() {
+  const theme = document.documentElement.getAttribute("data-theme");
+  if (theme) return theme === "light" ? "light" : "dark";
+  if (document.body?.classList.contains("LightsOut")) return "dark";
+  return _seenDark ? "light" : "";
+}
 
 function syncDimWithTheme() {
-  if (!_enabled || !document.body) return;
-  const hasLightsOut = document.body.classList.contains("LightsOut");
+  if (!_enabled) return;
+  const theme = xTheme();
   const dimActive = document.documentElement.classList.contains(DIM_CLASS);
-  if (hasLightsOut) {
+  if (theme === "dark") {
+    _seenDark = true;
     _suspendedForLight = false;
     applyDim();
-    if (!dimActive) {
-      for (const ms of [500, 1500, 3000, 5000]) setTimeout(fullRescan, ms);
-    }
-  } else if (dimActive && _seenLightsOut) {
+    if (!dimActive) scheduleRescans();
+  } else if (theme === "light") {
     _suspendedForLight = true;
-    removeDim();
+    clearRescans();
+    if (dimActive) removeDim();
   }
 }
 
-function startBodyObserver() {
-  if (_bodyObserver || !document.body) return;
-  if (document.body.classList.contains("LightsOut")) _seenLightsOut = true;
-  _bodyObserver = new MutationObserver(() => {
-    if (document.body.classList.contains("LightsOut")) _seenLightsOut = true;
-    syncDimWithTheme();
-  });
-  _bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+// Called again once <body> exists.
+function startThemeObserver() {
+  if (!_themeObserver) {
+    _themeObserver = new MutationObserver(syncDimWithTheme);
+    _themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+  if (!_bodyObserved && document.body) {
+    _bodyObserved = true;
+    _themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
 }
 
-function stopBodyObserver() {
-  if (_bodyObserver) { _bodyObserver.disconnect(); _bodyObserver = null; }
+function stopThemeObserver() {
+  if (_themeObserver) { _themeObserver.disconnect(); _themeObserver = null; }
+  _bodyObserved = false;
 }
 
 // ── Black Background Scanner ─────────────────────────────────────
@@ -355,7 +368,10 @@ function startObserver() {
       if (_enabled && document.documentElement.classList.contains(DIM_CLASS)) {
         for (const m of mutations) { if (m.addedNodes.length) queueScan(m.addedNodes); }
       }
-      if (_enabled && document.body && !_bodyObserver) startBodyObserver();
+      if (_enabled && document.body && !_bodyObserved) {
+        startThemeObserver();
+        syncDimWithTheme();
+      }
     } catch {
       _observer.disconnect();
     }
@@ -385,24 +401,26 @@ function clearRescans() {
 
 function enable(initial) {
   _enabled = true;
-  _suspendedForLight = false;
   ensureBaseCSS();
-  // On page load follow the system theme (X's LightsOut sync takes over once
-  // <body> exists); a live switch from the popup applies straight away.
+  // Follow X's own theme. While it is unknown, a page load follows the system
+  // theme and a live switch from the popup applies straight away.
   const systemDark = !window.matchMedia || window.matchMedia("(prefers-color-scheme: dark)").matches;
-  if (!initial || systemDark) {
+  _suspendedForLight = initial && !systemDark;
+  if (xTheme()) {
+    syncDimWithTheme();
+  } else if (!_suspendedForLight) {
     applyDim();
     scheduleRescans();
   }
   startObserver();
-  if (document.body) startBodyObserver();
+  startThemeObserver();
 }
 
 function disable() {
   _enabled = false;
   clearRescans();
   stopObserver();
-  stopBodyObserver();
+  stopThemeObserver();
   removeDim();
   removeBaseCSS();
   _suspendedForLight = false;

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- YouTube Unhook no longer hides YouTube's whole left menu. YouTube now keeps every entry in one
+  section, which the homepage part was hiding; it hides the Home and Explore entries one by one instead.
+- X Dim follows X's light and dark theme again.
+
 ## 2.5.0 (2026-12-23)
 
 **Fixes**
